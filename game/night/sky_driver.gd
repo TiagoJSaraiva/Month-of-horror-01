@@ -12,6 +12,11 @@ extends Node
 @export var year: int = 2025
 @export var month: int = 3
 @export var day: int = 14
+@export_group("Moon")
+## Raio da lua, como fração da distância ao céu: o diâmetro aparente é 2·asin(moon_size). 0,02 dá
+## cerca de 2,3°, um pouco maior que a lua real (0,5°), que teria só uns 4 px na baixa resolução.
+## O padrão do Sky3D (0,07) dá 8° e faz a lua parecer perto.
+@export_range(0.001, 0.2, 0.001) var moon_size: float = 0.02
 @export_group("Storm")
 @export var clear_cloud_coverage: float = 0.25
 @export var storm_cloud_coverage: float = 1.0
@@ -28,7 +33,7 @@ var _clear_skydome_energy: float = 0.0
 
 
 ## Sem Sky3D ou NightClock, avisa e desliga o processamento. Senão, desliga o relógio próprio do
-## Sky3D, fixa data e lugar e aplica o céu limpo e a hora atual.
+## Sky3D, fixa data, lugar e tamanho da lua e aplica o céu limpo e a hora atual.
 func _ready() -> void:
 	if sky_3d == null or night_clock == null:
 		push_warning("SkyDriver sem Sky3D ou NightClock: o céu não acompanha a noite.")
@@ -43,6 +48,7 @@ func _ready() -> void:
 	time_of_day.year = year
 	time_of_day.month = month
 	time_of_day.day = day
+	sky_3d.sky.moon_size = moon_size
 	_clear_moon_energy = sky_3d.moon_energy
 	_clear_skydome_energy = sky_3d.skydome_energy
 	set_storm_strength(0.0)

@@ -11,7 +11,7 @@ Controlar o tempo de uma noite (23:00 às 06:00), gerar o pedido no início e en
 - `Actors` (nó da cena da noite): tudo o que deve congelar no amanhecer (jogador e, nos próximos marcos, inimigos).
 - `night/wall_clock.tscn` / `night/wall_clock.gd`: `WallClock`, relógio de ponteiros na parede da frente da cabine. Lê o `NightClock` por `@export` (decisão 0006). É a única forma de saber a hora: o diário não mostra.
 - `Sky3D` (nó do addon Sky3D, um `WorldEnvironment`; decisão 0016): céu com sol, lua com fases, estrelas, nuvens e neblina. Cria sozinho os filhos `SunLight`, `MoonLight`, `SkyDome` e `TimeOfDay` ao entrar na árvore. Usa `night/sky_environment.tres`, um `Environment` sem céu próprio (o addon monta o material), compartilhado com o `BoatSway`.
-- `night/sky_driver.gd`: `SkyDriver`, a ponte entre o jogo e o Sky3D. Desliga o relógio do addon, escreve o horário do `NightClock` em `Sky3D.current_time` a cada frame e aplica a tempestade (`set_storm_strength`).
+- `night/sky_driver.gd`: `SkyDriver`, a ponte entre o jogo e o Sky3D. Desliga o relógio do addon, escreve o horário do `NightClock` em `Sky3D.current_time` a cada frame aplica a tempestade (`set_storm_strength`) e o tamanho da lua (`moon_size`, 0,02 por padrão, cerca de 2,3° de diâmetro; o padrão do addon, 0,07, dá 8° e faz a lua parecer perto).
 - `Sea` (nó `Ocean` do addon Boujie Water Shader, filho de `OutsideWorld`; decisão 0016): anéis de malha em níveis de detalhe até 1000 m, com `night/sea/ocean_material.tres`, um material próprio sobre o `water.gdshader` do addon (cores de noite, ondas baixas, espuma na linha d'água do casco). A física da água continua no `Water`, um plano na altura do mar (`BoatSway.sea_level`, -0,6 por padrão).
 
 ## Regras
