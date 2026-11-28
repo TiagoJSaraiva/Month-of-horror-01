@@ -43,8 +43,9 @@ var _ended: bool = false
 @onready var _table_note: TableNote = $TableNote
 
 
-## Gera o pedido e o mostra no diário, põe o bilhete na mesa, liga os sinais, inicia os spawners,
-## aplica os bônus e a dificuldade e sorteia a tempestade.
+## Gera o pedido e o mostra no diário, põe o bilhete na mesa, liga os sinais, inicia os spawners
+## (o de peixes-homens recebe a altura do mar), aplica os bônus e a dificuldade e sorteia a
+## tempestade.
 func _ready() -> void:
 	_rng.randomize()
 	order = NightOrder.new(OrderRules.generate(night_number, fish_species, _rng))
@@ -54,6 +55,7 @@ func _ready() -> void:
 	_freezer.fish_stored.connect(_on_freezer_fish_stored)
 	_player.hands.item_dropped.connect(_on_hands_item_dropped)
 	_player.health.died.connect(_on_player_health_died)
+	_fishman_spawner.sea_level = _sway.sea_level
 	_fishman_spawner.start(_lighting, _player, _player.health)
 	_flyer_spawner.start(_storm, _lighting, _player, _player.health)
 	_storm.strength_changed.connect(_on_storm_strength_changed)

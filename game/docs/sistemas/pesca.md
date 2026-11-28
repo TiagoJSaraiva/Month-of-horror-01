@@ -13,7 +13,7 @@ Lançar a linha, esperar a mordida, fisgar e vencer o minijogo para pegar o peix
   - Conduz a `FishingAttempt` e mostra `Model` (vara greybox) só com a vara pronta na mão (`is_tool_ready(ROD)`).
   - `Aim` é um RayCast de 15 m nas camadas `world` e `water`.
 - `fishing/bobber.tscn` / `bobber.gd`: `Bobber`, boia vermelha sem sombreamento, filha da vara com `top_level`. A cada frame de física procura a água por raio e acompanha a altura dela, que muda com o balanço. Na mordida afunda 12 cm.
-- `night/water_surface.gd`: `WaterSurface` (`StaticBody3D`, camada `water`, sem máscara), caixa de 2000×0,2×2000 m com o topo em y = 0, dentro do `OutsideWorld`.
+- `night/water_surface.gd`: `WaterSurface` (`StaticBody3D`, camada `water`, sem máscara), caixa de 2000×0,2×2000 m com o topo na altura do mar (`BoatSway.sea_level`; o nó fica dentro do `OutsideWorld`, que está nessa altura).
 - `ui/hud/fishing_minigame_view.gd`: `FishingMinigameView`, `Control` do `Hud` que desenha o trilho, a barra, o peixe e a captura lendo o modelo.
 
 ## Regras

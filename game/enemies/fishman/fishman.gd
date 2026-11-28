@@ -26,6 +26,9 @@ const ARRIVAL_DISTANCE: float = 0.4
 @export var windup_lean_degrees: float = 20.0
 
 var brain: FishmanBrain = FishmanBrain.new()
+## Altura da água, em y global: de onde ele sobe e para onde mergulha ao fugir. O FishmanSpawner
+## define antes de ele subir.
+var sea_level: float = 0.0
 
 var _target: Node3D
 var _target_health: Health
@@ -211,10 +214,12 @@ func _nearest_climb_point() -> Marker3D:
 	return nearest
 
 
-## Ponto no mar, na altura da água, ao lado de um ponto de subida (o +Z dele aponta para o mar).
+## Ponto no mar, na altura da água (sea_level), ao lado de um ponto de subida (o +Z dele aponta
+## para o mar).
 func _water_point(point: Marker3D) -> Vector3:
 	var outward: Vector3 = point.global_basis.z
-	return point.global_position + outward * 1.4 + Vector3.DOWN * point.global_position.y
+	var depth: float = point.global_position.y - sea_level
+	return point.global_position + outward * 1.4 + Vector3.DOWN * depth
 
 
 ## Ponto no alto da amurada, sobre um ponto de subida, por onde ele passa ao subir e ao sair.

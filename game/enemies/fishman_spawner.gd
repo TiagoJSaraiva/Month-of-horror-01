@@ -16,6 +16,9 @@ extends Node3D
 ## Um ponto de subida mais perto do jogador que isto não é sorteado.
 @export var min_distance_to_player: float = 2.0
 
+## Altura da água (y global) passada aos peixes-homens: a Night define com a do BoatSway.
+var sea_level: float = 0.0
+
 var _lighting: BoatLighting
 var _target: Node3D
 var _target_health: Health
@@ -81,12 +84,14 @@ func set_difficulty(
 	_damage_multiplier = damage_multiplier
 
 
-## Faz um peixe-homem subir no ponto dado. Público para os testes escolherem o ponto.
+## Faz um peixe-homem, que sai da água em sea_level, subir no ponto dado. Público para os testes
+## escolherem o ponto.
 func spawn(point: Marker3D) -> Fishman:
 	var fishman: Fishman = fishman_scene.instantiate() as Fishman
 	add_child(fishman)
 	fishman.removed.connect(_on_fishman_removed.bind(fishman))
 	fishman.strengthen(_health_multiplier, _damage_multiplier)
+	fishman.sea_level = sea_level
 	fishman.climb_aboard(point, _climb_points, _target, _target_health)
 	_fishmen.append(fishman)
 	return fishman

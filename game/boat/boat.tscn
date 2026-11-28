@@ -39,7 +39,8 @@ albedo_color = Color(0.4, 0.27, 0.16, 1)
 use_collision = true
 
 [node name="HullBody" type="CSGBox3D" parent="Hull"]
-size = Vector3(5, 2, 14)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+size = Vector3(5, 4, 14)
 material = SubResource("StandardMaterial3D_hull")
 
 [node name="PortBulwark" type="CSGBox3D" parent="Hull"]
