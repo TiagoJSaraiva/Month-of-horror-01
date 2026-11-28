@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://flashlight/flashlight.tscn" id="12_flashlight"]
 [ext_resource type="Script" path="res://components/health.gd" id="13_health"]
 [ext_resource type="PackedScene" path="res://weapons/revolver.tscn" id="14_revolver"]
+[ext_resource type="Script" path="res://player/view_stabilizer.gd" id="15_view_stabilizer"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -59,6 +60,10 @@ hud_events = ExtResource("7_hud_events")
 [node name="Head" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 script = ExtResource("2_mouse_look")
+
+[node name="ViewStabilizer" type="Node" parent="Head" node_paths=PackedStringArray("look")]
+script = ExtResource("15_view_stabilizer")
+look = NodePath("..")
 
 [node name="Camera3D" type="Camera3D" parent="Head"]
 current = true

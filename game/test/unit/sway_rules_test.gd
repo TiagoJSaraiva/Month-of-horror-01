@@ -45,3 +45,53 @@ func _angles(time: float, intensity: float) -> Vector3:
 	return SwayRules.angles(
 		time, PITCH_AMPLITUDE, PITCH_PERIOD, ROLL_AMPLITUDE, ROLL_PERIOD, intensity
 	)
+
+
+func test_view_tilt_without_compensation_does_nothing() -> void:
+	var tilt: Basis = SwayRules.view_tilt(Vector3(0.02, 0.0, 0.05), 0.0)
+
+	assert_bool(tilt.is_equal_approx(Basis.IDENTITY)).is_true()
+
+
+func test_full_compensation_cancels_the_outside_world_rotation() -> void:
+	var sway: Vector3 = Vector3(0.02, 0.0, 0.05)
+	var world: Basis = Basis.from_euler(-sway)
+
+	var seen: Basis = SwayRules.view_tilt(sway, 1.0).inverse() * world
+
+	assert_bool(seen.is_equal_approx(Basis.IDENTITY)).is_true()
+
+
+func test_partial_compensation_leaves_the_rest_of_the_rotation() -> void:
+	var sway: Vector3 = Vector3(0.02, 0.0, 0.05)
+	var world: Basis = Basis.from_euler(-sway)
+	var compensation: float = 0.4
+
+	var seen: Basis = SwayRules.view_tilt(sway, compensation).inverse() * world
+
+	var full_angle: float = world.get_rotation_quaternion().get_angle()
+	var seen_angle: float = seen.get_rotation_quaternion().get_angle()
+	assert_float(seen_angle).is_equal_approx(full_angle * (1.0 - compensation), 0.002)
+
+
+func test_compensation_outside_zero_to_one_is_limited() -> void:
+	var sway: Vector3 = Vector3(0.02, 0.0, 0.05)
+
+	(
+		assert_bool(SwayRules.view_tilt(sway, 3.0).is_equal_approx(SwayRules.view_tilt(sway, 1.0)))
+		. is_true()
+	)
+	assert_bool(SwayRules.view_tilt(sway, -1.0).is_equal_approx(Basis.IDENTITY)).is_true()
+
+
+func test_to_local_keeps_the_rotation_axis_for_any_look_direction() -> void:
+	# Rolagem do barco (eixo Z do barco), vista por quem olha para o lado e para trás.
+	var tilt: Basis = Basis(Vector3.BACK, 0.05)
+	for yaw: float in [0.0, PI * 0.5, PI, PI * 1.25]:
+		var head: Basis = Basis(Vector3.UP, yaw)
+
+		var local: Basis = SwayRules.to_local(tilt, head)
+
+		var local_axis: Vector3 = head.inverse() * Vector3.BACK
+		assert_vector(local * local_axis).is_equal_approx(local_axis, Vector3.ONE * 0.0001)
+		assert_float(local.get_rotation_quaternion().get_angle()).is_equal_approx(0.05, 0.0001)

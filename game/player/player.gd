@@ -18,6 +18,8 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 @onready var health: Health = $Health
 ## Lanterna. Pública para a Night aplicar a dificuldade da noite na bateria.
 @onready var flashlight: Flashlight = %Flashlight
+## Compensação do balanço na câmera. Público para a Night ligá-lo ao balanço do barco.
+@onready var view_stabilizer: ViewStabilizer = $Head/ViewStabilizer
 @onready var _head: Node3D = $Head
 @onready var _fishing_rod: FishingRod = %FishingRod
 @onready var _revolver: Revolver = %Revolver

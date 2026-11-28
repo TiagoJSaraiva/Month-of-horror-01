@@ -44,8 +44,8 @@ var _ended: bool = false
 
 
 ## Gera o pedido e o mostra no diário, põe o bilhete na mesa, liga os sinais, inicia os spawners
-## (o de peixes-homens recebe a altura do mar), aplica os bônus e a dificuldade e sorteia a
-## tempestade.
+## (o de peixes-homens recebe a altura do mar), liga o balanço à compensação da câmera do jogador,
+## aplica os bônus e a dificuldade e sorteia a tempestade.
 func _ready() -> void:
 	_rng.randomize()
 	order = NightOrder.new(OrderRules.generate(night_number, fish_species, _rng))
@@ -59,6 +59,7 @@ func _ready() -> void:
 	_fishman_spawner.start(_lighting, _player, _player.health)
 	_flyer_spawner.start(_storm, _lighting, _player, _player.health)
 	_storm.strength_changed.connect(_on_storm_strength_changed)
+	_sway.sway_changed.connect(_player.view_stabilizer.set_sway)
 	# Bônus antes da dificuldade (a bateria recebe os dois) e os dois antes do sorteio da
 	# tempestade, que usa a chance desta noite.
 	_apply_player_stats()

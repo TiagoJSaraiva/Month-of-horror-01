@@ -11,6 +11,7 @@ O jogo é em primeira pessoa (concept 1 em `notes/`). O barco precisa balançar 
 - O barco fica parado na física. Jogador, inimigos e objetos do barco vivem nesse referencial estático.
 - O balanço é visual: o "mundo de fora" (mar, lua, luz da lua) gira com o inverso do balanço, e o céu acompanha por `Environment.sky_rotation`. Para quem está a bordo, o horizonte inclina e a água sobe e desce no casco, como num barco de verdade.
 - O balanço atrapalha a visão, mas não empurra o jogador. A intensidade é ajustável (a tempestade aumenta).
+- O mundo de fora, céu e lua incluídos, gira sempre por inteiro: com a câmera presa ao barco, é isso que a física dá, e mexer só no céu o separaria do horizonte. O jogador tenta ficar na vertical por uma compensação parcial na câmera (`ViewStabilizer`), que não altera o mundo de fora.
 
 ## Alternativas descartadas
 - **Barco físico se movendo de verdade**: tremor e escorregão do personagem e dos inimigos, colisões instáveis.
