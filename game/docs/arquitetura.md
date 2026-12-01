@@ -83,7 +83,7 @@ _Nenhum._
 - `Storm.started` e `Storm.ended` → `FlyerSpawner` — voadores só durante a tempestade. `Flyer.removed` → `FlyerSpawner._on_flyer_removed`.
 - `Hands.changed` → `FishingRod._on_hands_changed` e `Revolver._on_hands_changed` — cada ferramenta só aparece pronta na mão; a vara cancela a pesca e o revólver a recarga ao sair da mão.
 - `FishingAttempt.state_changed(state)` → `FishingRod._on_attempt_state_changed` — anzol, medidor, mensagens, puxada e peixe para as mãos.
-- `FishingHook.landed(position)` → `FishingRod._on_hook_landed` — começa a espera pela mordida, com a distância do jogador até onde o anzol tocou a água. `FishingHook.landed_on_boat` e `lost` → `FishingRod._on_hook_lost` — o lançamento é cancelado.
+- `FishingHook.landed(position)` → `FishingRod._on_hook_landed` — começa a espera pela mordida, com a distância do jogador até onde o anzol tocou a água. `FishingHook.landed_on_boat` → `FishingRod._on_hook_landed_on_boat` e `FishingHook.lost` → `FishingRod._on_hook_lost` — o lançamento é cancelado, cada um com a sua mensagem.
 - `FishingFight.check_finished(hit)` → `FishingRod._on_fight_check_finished` — o anzol vem para perto a cada QTE. `FishingRod.look_requested(point)` → `MouseLook.turn_towards` — a câmera gira até o anzol na fisgada.
 
 ### Canal `HudEvents` (`ui/hud/hud_events.tres`, decisão 0012)

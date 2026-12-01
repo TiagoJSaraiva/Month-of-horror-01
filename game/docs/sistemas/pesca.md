@@ -26,8 +26,8 @@ Lançar o anzol com um medidor de força, esperar a mordida, fisgar e vencer a p
 - `ui/hud/fight_view.gd`: `FightView`, `Control` do `Hud` que desenha a roda do QTE (anel, zona dourada e marcador branco) e, acima dela, um ponto por QTE (verde acerto, vermelho erro, cinza por vir), lendo o modelo.
 
 ## Regras
-- Lançar exige a vara pronta na mão (ver `docs/sistemas/maos.md`). Primeiro clique: abre o medidor (`CHARGING`), que sobe e desce a 1,6 trilho/s. Segundo clique: trava a força e lança o anzol (`CASTING`) para onde a câmera olha, no ângulo fixo de 30° acima da horizontal; olhar para cima ou para baixo não muda o arco, só a força (de 6 a 30 m/s). Não há alcance máximo: a distância vem da física (a 30° e 30 m/s, uns 37 m com o arrasto do ar).
-- O anzol é um corpo físico: pode ser lançado para qualquer lado, para cima, para o horizonte ou para baixo. Bater no barco (parede da cabine, amurada) não cancela nada; ele só quica e segue caindo. A tentativa é cancelada com "Cast over the water." só se o anzol **assentar no barco** (em contato com ele e parado, abaixo de 0,5 m/s, por 0,6 s) sem ter achado o mar, ou se não pousa em 10 s.
+- Lançar exige a vara pronta na mão (ver `docs/sistemas/maos.md`). Primeiro clique: abre o medidor (`CHARGING`), que sobe e desce a 1,6 trilho/s. Segundo clique: trava a força e lança o anzol (`CASTING`) para onde a câmera olha, no ângulo fixo de 30° acima da horizontal; olhar para cima ou para baixo não muda o arco, só a força (de 20 a 40 m/s). Não há alcance máximo: a distância vem da física (a 30°, 20 m/s dão uns 23 m e 40 m/s, uns 46 m com o arrasto do ar).
+- O anzol é um corpo físico: pode ser lançado para qualquer lado, para cima, para o horizonte ou para baixo. Bater no barco (parede da cabine, amurada) não cancela nada; ele só quica e segue caindo. A tentativa é cancelada só se o anzol **assentar no barco** (em contato com ele e parado, abaixo de 0,5 m/s, por 0,6 s) sem ter achado o mar, com "The hook landed on the boat.", ou se não pousa em 10 s, com "Cast over the water.".
 - Ao tocar a água, a distância horizontal até o jogador encurta a espera pela mordida: o multiplicador é 1 / (1 + d / 30 m), com piso de 0,2 (a 30 m a espera cai à metade). Só conta onde o anzol cai, não a força do medidor.
 - Com a tentativa em andamento (medidor, voo, linha na água ou puxada), `tool_busy` fica ligado: não dá para abrir o diário nem pegar coisas.
 - Sacar o revólver (tecla 2) com a linha na água cancela a tentativa: antes da fisgada recolhe a linha, durante a puxada o peixe escapa.
@@ -57,7 +57,7 @@ Lançar o anzol com um medidor de força, esperar a mordida, fisgar e vencer a p
 
 ## Sinais
 - `FishingAttempt.state_changed(state)` → `FishingRod._on_attempt_state_changed`: anzol, medidor, mensagens, puxada e peixe para as mãos.
-- `FishingHook.landed(position)` → `FishingRod._on_hook_landed` (calcula a distância horizontal até o jogador); `FishingHook.landed_on_boat` e `lost` → `FishingRod._on_hook_lost`.
+- `FishingHook.landed(position)` → `FishingRod._on_hook_landed` (calcula a distância horizontal até o jogador); `FishingHook.landed_on_boat` → `FishingRod._on_hook_landed_on_boat` e `FishingHook.lost` → `FishingRod._on_hook_lost`.
 - `FishingFight.check_finished(hit)` → `FishingRod._on_fight_check_finished`: encurta a linha.
 - `FishingRod.look_requested(point)` → `Player._head.turn_towards` (`MouseLook`): a câmera gira até o anzol.
 - `Hands.changed` → `FishingRod._on_hands_changed`: mostra ou esconde a vara e cancela a tentativa quando a vara sai da mão.

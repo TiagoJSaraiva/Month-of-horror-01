@@ -27,9 +27,9 @@ const REEL_END_LENGTH: float = 2.5
 ## Velocidade do medidor de força, em trilhos por segundo.
 @export var meter_speed: float = 1.6
 ## Velocidade do anzol com a força mínima e a máxima, em m/s. O alcance não tem limite: ele sai
-## da velocidade, do arrasto do ar e da gravidade (30 m/s a 30° dá uns 37 m).
-@export var min_cast_speed: float = 6.0
-@export var max_cast_speed: float = 30.0
+## da velocidade, do arrasto do ar e da gravidade (20 m/s a 30° dá uns 23 m e 40 m/s, uns 46 m).
+@export var min_cast_speed: float = 20.0
+@export var max_cast_speed: float = 40.0
 ## Ângulo, acima da horizontal, em que o anzol sai.
 @export var cast_angle_degrees: float = 30.0
 ## Distância, em metros, da água onde o anzol cai em que a espera pela mordida cai pela metade.
@@ -58,7 +58,7 @@ func _ready() -> void:
 		push_warning("FishingRod sem Hands, HudEvents ou iscas: a vara não funciona.")
 		return
 	_hook.landed.connect(_on_hook_landed)
-	_hook.landed_on_boat.connect(_on_hook_lost)
+	_hook.landed_on_boat.connect(_on_hook_landed_on_boat)
 	_hook.lost.connect(_on_hook_lost)
 	hands.changed.connect(_on_hands_changed)
 	_on_hands_changed()
@@ -190,12 +190,22 @@ func _on_hook_landed(position: Vector3) -> void:
 		_attempt.land(Vector2(offset.x, offset.z).length())
 
 
-## O anzol parou no barco ou se perdeu: recolhe a linha e avisa onde lançar.
+## O anzol assentou no barco sem achar o mar: recolhe a linha e avisa que ele caiu no convés.
+func _on_hook_landed_on_boat() -> void:
+	_cancel_cast("The hook landed on the boat.")
+
+
+## O anzol não pousou a tempo e se perdeu: recolhe a linha e avisa onde lançar.
 func _on_hook_lost() -> void:
+	_cancel_cast("Cast over the water.")
+
+
+## Cancela a tentativa em andamento e mostra [param message] no HUD.
+func _cancel_cast(message: String) -> void:
 	if _attempt == null:
 		return
 	_attempt.cancel()
-	hud_events.hint_requested.emit("Cast over the water.", result_hint_seconds)
+	hud_events.hint_requested.emit(message, result_hint_seconds)
 
 
 ## Encerra a tentativa: recolhe o anzol, fecha o medidor e o HUD da puxada (se estavam abertos),
