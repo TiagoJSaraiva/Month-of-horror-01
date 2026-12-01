@@ -4,13 +4,25 @@ extends CharacterBody3D
 ## O corpo nunca gira: quem gira é o Head (MouseLook), e a cápsula é simétrica.
 ## No começo da noite recebe os bônus da run e os repassa aos próprios componentes.
 
+## Velocidade de caminhada, em m/s. As posturas multiplicam este valor.
 @export var walk_speed: float = 3.5
-@export var acceleration: float = 20.0
-@export var deceleration: float = 25.0
-## Velocidade vertical do pulo, em m/s (com a gravidade padrão, cerca de 0,8 m de altura).
-@export var jump_velocity: float = 4.0
-
-var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+## Valores do Half-Life 2 convertidos com 1 polegada por unidade (decisão 0028).
+@export_group("Movimento (Source)")
+## Gravidade do jogador, em m/s² (sv_gravity 600). Própria do jogador: a do projeto move o anzol.
+@export var gravity: float = 15.24
+## Altura do pulo, em metros (21 polegadas, a do Half-Life 2).
+@export var jump_height: float = 0.53
+## Quantas vezes a velocidade desejada o jogador ganha por segundo no chão (sv_accelerate).
+@export var ground_acceleration: float = 10.0
+## Fração da velocidade que o atrito tira por segundo no chão (sv_friction).
+@export var friction: float = 4.0
+## Abaixo desta velocidade, em m/s, o atrito freia em ritmo fixo e o jogador para de vez
+## (sv_stopspeed 100).
+@export var stop_speed: float = 2.54
+## Aceleração no ar, como a do chão (sv_airaccelerate).
+@export var air_acceleration: float = 10.0
+## Até quantos m/s o input soma no ar na própria direção (30 unidades do Source).
+@export var air_speed_cap: float = 0.76
 
 ## Diário nas mãos do jogador. Público para a Night entregar o pedido a ele.
 @onready var journal: Journal = $Head/Journal
@@ -33,30 +45,37 @@ func _ready() -> void:
 	_fishing_rod.look_requested.connect(_head.turn_towards)
 
 
-## Anda na direção do olhar com aceleração e freio, na velocidade da postura (em pé, correndo ou
-## agachado), pula do chão e aplica a gravidade fora dele.
+## Anda na direção do olhar na velocidade da postura (em pé, correndo ou agachado): no chão com
+## atrito e aceleração, no ar quase sem controle. Pula do chão e aplica a gravidade fora dele.
 func _physics_process(delta: float) -> void:
 	var input: Vector2 = Input.get_vector(
 		&"move_left", &"move_right", &"move_forward", &"move_back"
 	)
+	var on_floor: bool = is_on_floor()
 	_stance.update(
-		Input.is_action_pressed(&"sprint"), Input.is_action_pressed(&"crouch"), input.y < 0.0, delta
-	)
-	var wish_direction: Vector3 = _head.global_basis * Vector3(input.x, 0.0, input.y)
-	var horizontal: Vector3 = MovementRules.next_horizontal_velocity(
-		velocity,
-		wish_direction,
-		walk_speed * _stance.speed_multiplier(),
-		acceleration,
-		deceleration,
+		Input.is_action_pressed(&"sprint"),
+		Input.is_action_pressed(&"crouch"),
+		input.y < 0.0,
+		on_floor,
 		delta
 	)
+	var wish_direction: Vector3 = _head.global_basis * Vector3(input.x, 0.0, input.y)
+	var max_speed: float = walk_speed * _stance.speed_multiplier()
+	var horizontal: Vector3
+	if on_floor:
+		horizontal = MovementRules.ground_velocity(
+			velocity, wish_direction, max_speed, ground_acceleration, friction, stop_speed, delta
+		)
+	else:
+		horizontal = MovementRules.air_velocity(
+			velocity, wish_direction, max_speed, air_acceleration, air_speed_cap, delta
+		)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
-	if not is_on_floor():
-		velocity.y -= _gravity * delta
+	if not on_floor:
+		velocity.y -= gravity * delta
 	elif Input.is_action_just_pressed(&"jump") and _stance.stance != StanceRules.Stance.CROUCHING:
-		velocity.y = jump_velocity
+		velocity.y = MovementRules.jump_speed(gravity, jump_height)
 	move_and_slide()
 
 

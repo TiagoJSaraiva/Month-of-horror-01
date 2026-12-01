@@ -5,15 +5,20 @@ extends RefCounted
 enum Stance { STANDING, SPRINTING, CROUCHING }
 
 
-## Decide a postura do quadro. Agachar vence a corrida; agachado, só levanta com espaço livre
-## acima; correr exige estar em pé e andando para frente.
+## Decide a postura do quadro. No ar, a postura não muda; no chão, agachar vence a corrida,
+## agachado só levanta com espaço livre acima, e correr exige estar em pé e andando para frente.
 static func resolve(
 	current: Stance,
 	wants_sprint: bool,
 	wants_crouch: bool,
 	moving_forward: bool,
 	can_stand: bool,
+	on_floor: bool = true,
 ) -> Stance:
+	# Agachar no ar encolhe a cápsula de cima para baixo e a câmera despenca, como se o jogador
+	# caísse. Quem segura o agachar no ar agacha ao pousar.
+	if not on_floor:
+		return current
 	if wants_crouch:
 		return Stance.CROUCHING
 	if current == Stance.CROUCHING and not can_stand:

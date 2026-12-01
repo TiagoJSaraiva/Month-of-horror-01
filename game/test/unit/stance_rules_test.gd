@@ -44,6 +44,22 @@ func test_stands_up_when_there_is_room() -> void:
 	assert_int(stance).is_equal(StanceRules.Stance.STANDING)
 
 
+func test_does_not_crouch_in_the_air() -> void:
+	var stance: StanceRules.Stance = StanceRules.resolve(
+		StanceRules.Stance.STANDING, false, true, true, true, false
+	)
+
+	assert_int(stance).is_equal(StanceRules.Stance.STANDING)
+
+
+func test_does_not_stand_up_in_the_air() -> void:
+	var stance: StanceRules.Stance = StanceRules.resolve(
+		StanceRules.Stance.CROUCHING, false, false, true, true, false
+	)
+
+	assert_int(stance).is_equal(StanceRules.Stance.CROUCHING)
+
+
 func test_speed_multiplier_per_stance() -> void:
 	assert_float(StanceRules.speed_multiplier(StanceRules.Stance.STANDING, 1.6, 0.5)).is_equal(1.0)
 	assert_float(StanceRules.speed_multiplier(StanceRules.Stance.SPRINTING, 1.6, 0.5)).is_equal(

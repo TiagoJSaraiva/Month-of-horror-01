@@ -41,10 +41,12 @@ func _ready() -> void:
 
 
 ## Atualiza a postura e a altura a cada quadro de física. [param moving_forward] diz se o input
-## empurra o jogador para frente.
-func update(wants_sprint: bool, wants_crouch: bool, moving_forward: bool, delta: float) -> void:
+## empurra o jogador para frente; [param on_floor], se ele está no chão (no ar a postura não muda).
+func update(
+	wants_sprint: bool, wants_crouch: bool, moving_forward: bool, on_floor: bool, delta: float
+) -> void:
 	stance = StanceRules.resolve(
-		stance, wants_sprint, wants_crouch, moving_forward, _has_room_to_stand()
+		stance, wants_sprint, wants_crouch, moving_forward, _has_room_to_stand(), on_floor
 	)
 	var target: float = StanceRules.target_height(stance, stand_height, crouch_height)
 	_height = StanceRules.next_height(_height, target, height_change_speed, delta)

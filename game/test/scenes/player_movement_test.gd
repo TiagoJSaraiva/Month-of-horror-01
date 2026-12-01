@@ -53,10 +53,32 @@ func test_jump_leaves_the_floor_and_lands_again() -> void:
 		await await_millis(30)
 		peak = maxf(peak, player.global_position.y)
 
-	# Com 4 m/s e gravidade 9,8, o topo fica perto de 0,8 m.
-	assert_float(peak).is_between(0.4, 1.1)
+	# Pulo do Half-Life 2: 0,53 m de altura com gravidade 15,24.
+	assert_float(peak).is_between(0.4, 0.65)
 	await await_millis(800)
 	assert_float(player.global_position.y).is_between(-0.05, 0.1)
+
+
+func test_crouch_in_the_air_keeps_the_eyes_up() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(auto_free(_create_world()))
+	var player: Player = runner.find_child("Player") as Player
+	var head: Node3D = player.find_child("Head") as Node3D
+	await await_millis(200)
+	var standing_eye: float = head.position.y
+
+	runner.simulate_action_press("jump")
+	await await_millis(60)
+	runner.simulate_action_release("jump")
+	runner.simulate_action_press("crouch")
+	await await_millis(150)
+	var eye_in_the_air: float = head.position.y
+	await await_millis(800)
+	var eye_after_landing: float = head.position.y
+	runner.simulate_action_release("crouch")
+
+	assert_float(eye_in_the_air).is_between(standing_eye - 0.05, standing_eye + 0.05)
+	# Segurando o agachar ao pousar, agacha.
+	assert_float(eye_after_landing).is_between(0.7, 1.0)
 
 
 func test_crouching_lowers_the_eyes_and_standing_restores_them() -> void:
