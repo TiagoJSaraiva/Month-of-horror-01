@@ -78,6 +78,16 @@ func test_rope_settles_without_jitter_or_invalid_numbers() -> void:
 		assert_float(rope.points[index].distance_to(before[index])).is_less(0.02)
 
 
+func test_rope_rests_on_the_floor_height() -> void:
+	var rope: RopeSimulation = RopeSimulation.new(POINT_COUNT, START, END, 9.0)
+
+	for _frame: int in 600:
+		rope.step(DELTA, START, END, GRAVITY, 1.0, 24, 4.0)
+
+	for index: int in range(1, POINT_COUNT - 1):
+		assert_float(rope.points[index].y).is_greater_equal(4.0 - TOLERANCE)
+
+
 func test_fewer_than_two_points_become_two() -> void:
 	var rope: RopeSimulation = RopeSimulation.new(0, START, END, 5.0)
 

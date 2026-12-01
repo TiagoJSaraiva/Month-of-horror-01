@@ -42,7 +42,8 @@ func polyline_length() -> float:
 
 ## Avança a corda: prende as pontas em [param start] e [param end], deixa os pontos do meio caírem
 ## com [param gravity] e refaz os comprimentos dos segmentos [param iterations] vezes.
-## [param damping] é a fração da velocidade perdida por segundo.
+## [param damping] é a fração da velocidade perdida por segundo. Os pontos do meio não descem
+## abaixo de [param floor_height]: a linha pousa na superfície do mar em vez de afundar nela.
 func step(
 	delta: float,
 	start: Vector3,
@@ -50,6 +51,7 @@ func step(
 	gravity: Vector3,
 	damping: float = 1.0,
 	iterations: int = 24,
+	floor_height: float = -INF,
 ) -> void:
 	if delta <= 0.0:
 		return
@@ -64,6 +66,7 @@ func step(
 	_previous[points.size() - 1] = end
 	for _pass: int in iterations:
 		_relax_segments()
+		_lift_above(floor_height)
 
 
 ## Aproxima cada par de pontos do comprimento de repouso; as pontas presas não se movem.
@@ -84,3 +87,10 @@ func _relax_segments() -> void:
 			points[index] += correction
 		elif second_free:
 			points[index + 1] -= correction
+
+
+## Sobe até [param floor_height] os pontos do meio que ficaram abaixo dele.
+func _lift_above(floor_height: float) -> void:
+	for index: int in range(1, points.size() - 1):
+		if points[index].y < floor_height:
+			points[index].y = floor_height
