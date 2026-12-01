@@ -23,14 +23,10 @@ static func launch_velocity(
 	return direction * launch_speed(power, min_speed, max_speed)
 
 
-## Distância percorrida, de 0 a 1, em relação ao alcance máximo.
-static func distance_ratio(distance: float, max_distance: float) -> float:
-	if max_distance <= 0.0:
-		return 0.0
-	return clampf(distance / max_distance, 0.0, 1.0)
-
-
-## Multiplicador da espera pela mordida: 1 com o anzol aos pés e [param farthest_multiplier] no
-## alcance máximo. Quanto mais longe, mais rápido o peixe morde.
-static func bite_delay_multiplier(ratio: float, farthest_multiplier: float) -> float:
-	return lerpf(1.0, farthest_multiplier, clampf(ratio, 0.0, 1.0))
+## Multiplicador da espera pela mordida, 1 / (1 + d / d½): 1 com o anzol aos pés e metade na
+## distância [param half_distance]. Não há alcance máximo; quanto mais longe a água onde o anzol
+## cai, mais rápido o peixe morde, até o piso [param minimum] (a mordida nunca é instantânea).
+static func bite_delay_multiplier(distance: float, half_distance: float, minimum: float) -> float:
+	if half_distance <= 0.0:
+		return clampf(minimum, 0.0, 1.0)
+	return maxf(1.0 / (1.0 + maxf(distance, 0.0) / half_distance), minimum)

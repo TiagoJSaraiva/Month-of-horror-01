@@ -1,7 +1,7 @@
 # 0026 — Anzol físico, linha simulada e puxada por QTEs de roda
 
 - **Data**: 2026-12
-- **Status**: aceita
+- **Status**: aceita; a física do anzol, o alcance máximo e o cancelamento por toque foram substituídos pela decisão 0027
 
 ## Contexto
 A pesca do MVP lançava a boia no ponto da água que a mira acertava, tinha uma boia que só seguia a altura da água e um minijogo de barra ("segure para o peixe ficar dentro da barra"). O lote V1 pós-MVP pede um lançamento com força, um anzol e uma linha com física de verdade e uma puxada em que o jogador quase não faz nada, interrompida por QTEs que dependem do nível do peixe.

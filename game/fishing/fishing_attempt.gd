@@ -22,23 +22,26 @@ var fight: FishingFight
 
 var _fishing_power: float
 var _rng: RandomNumberGenerator
-var _farthest_bite_multiplier: float
+var _bite_half_distance: float
+var _min_bite_multiplier: float
 var _time_left: float = 0.0
 
 
-## Cria a tentativa com o medidor em movimento. [param farthest_bite_multiplier] é o quanto a
-## espera pela mordida encurta no alcance máximo.
+## Cria a tentativa com o medidor em movimento. A espera pela mordida cai pela metade a
+## [param bite_half_distance] metros e nunca passa do piso [param min_bite_multiplier].
 func _init(
 	target_fish: FishData,
 	fishing_power: float,
 	rng: RandomNumberGenerator,
 	meter_speed: float,
-	farthest_bite_multiplier: float,
+	bite_half_distance: float,
+	min_bite_multiplier: float,
 ) -> void:
 	fish = target_fish
 	_fishing_power = fishing_power
 	_rng = rng
-	_farthest_bite_multiplier = farthest_bite_multiplier
+	_bite_half_distance = bite_half_distance
+	_min_bite_multiplier = min_bite_multiplier
 	cast_meter = CastMeter.new(meter_speed)
 
 
@@ -84,14 +87,16 @@ func press() -> void:
 			_end_if_fight_finished()
 
 
-## O anzol pousou na água. [param distance_ratio], de 0 a 1, é a distância em relação ao alcance
-## máximo; quanto maior, menos o peixe demora a morder. Só vale com o anzol no ar.
-func land(distance_ratio: float) -> void:
+## O anzol pousou na água a [param distance] metros do jogador; quanto mais longe, menos o peixe
+## demora a morder. A força do medidor não conta aqui, só onde o anzol caiu. Só vale com o anzol
+## no ar.
+func land(distance: float) -> void:
 	if state != State.CASTING:
 		return
 	var base_delay: float = _rng.randf_range(fish.bite_delay_min, fish.bite_delay_max)
 	_time_left = (
-		base_delay * CastRules.bite_delay_multiplier(distance_ratio, _farthest_bite_multiplier)
+		base_delay
+		* CastRules.bite_delay_multiplier(distance, _bite_half_distance, _min_bite_multiplier)
 	)
 	_set_state(State.WAITING)
 

@@ -4,7 +4,8 @@ extends GdUnitTestSuite
 const STEP: float = 1.0 / 60.0
 const BITE_DELAY: float = 1.0
 const METER_SPEED: float = 2.0
-const FARTHEST_MULTIPLIER: float = 0.5
+const HALF_DISTANCE: float = 30.0
+const MIN_MULTIPLIER: float = 0.2
 const TOLERANCE: float = 0.01
 
 var _fish: FishData
@@ -56,14 +57,41 @@ func test_landing_starts_the_wait_and_the_bite_follows_the_species_delay() -> vo
 
 
 func test_a_far_cast_bites_sooner() -> void:
-	_cast(1.0)
+	_cast(HALF_DISTANCE)
 
-	# No alcance máximo a espera cai para metade (1 s × 0,5).
-	_run(BITE_DELAY * FARTHEST_MULTIPLIER - 0.1)
+	# Na distância de meia espera, a espera cai para metade (1 s × 0,5).
+	_run(BITE_DELAY * 0.5 - 0.1)
 	assert_int(_attempt.state).is_equal(FishingAttempt.State.WAITING)
 
 	_run(0.2)
 	assert_int(_attempt.state).is_equal(FishingAttempt.State.BITING)
+
+
+func test_a_very_far_cast_still_waits_the_minimum() -> void:
+	_cast(HALF_DISTANCE * 1000.0)
+
+	_run(BITE_DELAY * MIN_MULTIPLIER - 0.05)
+	assert_int(_attempt.state).is_equal(FishingAttempt.State.WAITING)
+
+	_run(0.1)
+	assert_int(_attempt.state).is_equal(FishingAttempt.State.BITING)
+
+
+func test_the_bite_wait_depends_on_where_the_hook_lands_not_on_the_meter_power() -> void:
+	var waits: Array[float] = []
+	for meter_ticks: int in [1, 8]:
+		var attempt: FishingAttempt = _new_attempt(_fish, 5)
+		for _tick: int in meter_ticks:
+			attempt.update(0.05)
+		attempt.press()
+		attempt.land(HALF_DISTANCE)
+		var waited: float = 0.0
+		while attempt.state == FishingAttempt.State.WAITING and waited < 10.0:
+			attempt.update(STEP)
+			waited += STEP
+		waits.append(waited)
+
+	assert_float(waits[0]).is_equal_approx(waits[1], STEP)
 
 
 func test_bite_delay_stays_inside_the_species_range() -> void:
@@ -81,7 +109,7 @@ func test_bite_delay_stays_inside_the_species_range() -> void:
 
 
 func test_landing_outside_the_cast_is_ignored() -> void:
-	_attempt.land(0.5)
+	_attempt.land(15.0)
 
 	assert_int(_attempt.state).is_equal(FishingAttempt.State.CHARGING)
 
@@ -190,13 +218,13 @@ func test_each_state_change_is_announced() -> void:
 func _new_attempt(fish: FishData, seed_value: int) -> FishingAttempt:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value
-	return FishingAttempt.new(fish, 1.0, rng, METER_SPEED, FARTHEST_MULTIPLIER)
+	return FishingAttempt.new(fish, 1.0, rng, METER_SPEED, HALF_DISTANCE, MIN_MULTIPLIER)
 
 
-## Trava a força e pousa o anzol à distância pedida (de 0 a 1 do alcance).
-func _cast(distance_ratio: float) -> void:
+## Trava a força e pousa o anzol à distância pedida, em metros.
+func _cast(distance: float) -> void:
 	_attempt.press()
-	_attempt.land(distance_ratio)
+	_attempt.land(distance)
 
 
 ## Espera, com a tentativa rodando, o próximo QTE aparecer.

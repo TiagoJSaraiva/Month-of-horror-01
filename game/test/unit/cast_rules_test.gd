@@ -53,18 +53,23 @@ func test_velocity_looking_straight_down_still_has_a_direction() -> void:
 	assert_float(velocity.length()).is_between(MAX_SPEED - TOLERANCE, MAX_SPEED + TOLERANCE)
 
 
-func test_distance_ratio_is_clamped() -> void:
-	assert_float(CastRules.distance_ratio(15.0, 30.0)).is_equal(0.5)
-	assert_float(CastRules.distance_ratio(50.0, 30.0)).is_equal(1.0)
-	assert_float(CastRules.distance_ratio(-4.0, 30.0)).is_equal(0.0)
-	assert_float(CastRules.distance_ratio(5.0, 0.0)).is_equal(0.0)
+func test_bite_delay_is_full_at_the_feet_and_halves_at_the_half_distance() -> void:
+	assert_float(CastRules.bite_delay_multiplier(0.0, 30.0, 0.2)).is_equal(1.0)
+	assert_float(CastRules.bite_delay_multiplier(30.0, 30.0, 0.2)).is_equal_approx(0.5, TOLERANCE)
 
 
-func test_farther_casts_bite_sooner() -> void:
-	var near: float = CastRules.bite_delay_multiplier(0.0, 0.3)
-	var middle: float = CastRules.bite_delay_multiplier(0.5, 0.3)
-	var far: float = CastRules.bite_delay_multiplier(1.0, 0.3)
+func test_farther_casts_bite_sooner_without_a_distance_limit() -> void:
+	var near: float = CastRules.bite_delay_multiplier(10.0, 30.0, 0.2)
+	var far: float = CastRules.bite_delay_multiplier(60.0, 30.0, 0.2)
+	var farther: float = CastRules.bite_delay_multiplier(90.0, 30.0, 0.2)
 
-	assert_float(near).is_equal(1.0)
-	assert_float(far).is_between(0.3 - TOLERANCE, 0.3 + TOLERANCE)
-	assert_float(middle).is_between(far + TOLERANCE, near - TOLERANCE)
+	assert_float(far).is_less(near)
+	assert_float(farther).is_less(far)
+
+
+func test_bite_delay_never_goes_below_the_minimum() -> void:
+	assert_float(CastRules.bite_delay_multiplier(5000.0, 30.0, 0.2)).is_equal(0.2)
+
+
+func test_negative_distance_counts_as_zero() -> void:
+	assert_float(CastRules.bite_delay_multiplier(-8.0, 30.0, 0.2)).is_equal(1.0)

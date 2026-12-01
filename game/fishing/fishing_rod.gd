@@ -26,15 +26,17 @@ const REEL_END_LENGTH: float = 2.5
 @export_group("Lançamento")
 ## Velocidade do medidor de força, em trilhos por segundo.
 @export var meter_speed: float = 1.6
-## Velocidade do anzol com a força mínima e a máxima, em m/s.
+## Velocidade do anzol com a força mínima e a máxima, em m/s. O alcance não tem limite: ele sai
+## da velocidade, do arrasto do ar e da gravidade (30 m/s a 30° dá uns 37 m).
 @export var min_cast_speed: float = 6.0
-@export var max_cast_speed: float = 18.0
+@export var max_cast_speed: float = 30.0
 ## Ângulo, acima da horizontal, em que o anzol sai.
 @export var cast_angle_degrees: float = 30.0
-## Distância, em metros, tratada como o alcance máximo para encurtar a espera pela mordida.
-@export var max_cast_distance: float = 32.0
-## Multiplicador da espera pela mordida no alcance máximo (1 = sem efeito).
-@export var farthest_bite_multiplier: float = 0.35
+## Distância, em metros, da água onde o anzol cai em que a espera pela mordida cai pela metade.
+@export var bite_half_distance: float = 30.0
+## Piso do multiplicador da espera pela mordida, de 0 a 1: por mais longe que caia, o peixe não
+## morde antes disso.
+@export var min_bite_multiplier: float = 0.2
 
 var _bait_index: int = 0
 var _attempt: FishingAttempt
@@ -56,7 +58,7 @@ func _ready() -> void:
 		push_warning("FishingRod sem Hands, HudEvents ou iscas: a vara não funciona.")
 		return
 	_hook.landed.connect(_on_hook_landed)
-	_hook.hit_obstacle.connect(_on_hook_lost)
+	_hook.landed_on_boat.connect(_on_hook_lost)
 	_hook.lost.connect(_on_hook_lost)
 	hands.changed.connect(_on_hands_changed)
 	_on_hands_changed()
@@ -93,7 +95,12 @@ func _process(delta: float) -> void:
 ## Cria a tentativa, ocupa as mãos e abre o medidor de força no HUD.
 func _start_attempt() -> void:
 	_attempt = FishingAttempt.new(
-		_current_bait().fish, fishing_power, _rng, meter_speed, farthest_bite_multiplier
+		_current_bait().fish,
+		fishing_power,
+		_rng,
+		meter_speed,
+		bite_half_distance,
+		min_bite_multiplier
 	)
 	_attempt.state_changed.connect(_on_attempt_state_changed)
 	hands.state.tool_busy = true
@@ -175,13 +182,15 @@ func _on_fight_check_finished(_hit: bool) -> void:
 	_hook.reel_to(lerpf(_fight_start_length, REEL_END_LENGTH, _attempt.fight.progress()))
 
 
-## O anzol pousou na água: repassa a distância à tentativa, que começa a esperar a mordida.
-func _on_hook_landed(distance: float) -> void:
+## O anzol tocou a água em [param position]: repassa à tentativa a distância horizontal até o
+## jogador (a vara está na câmera, sobre o corpo), e ela começa a esperar a mordida.
+func _on_hook_landed(position: Vector3) -> void:
 	if _attempt != null:
-		_attempt.land(CastRules.distance_ratio(distance, max_cast_distance))
+		var offset: Vector3 = position - global_position
+		_attempt.land(Vector2(offset.x, offset.z).length())
 
 
-## O anzol bateu no barco ou se perdeu: recolhe a linha e avisa onde lançar.
+## O anzol parou no barco ou se perdeu: recolhe a linha e avisa onde lançar.
 func _on_hook_lost() -> void:
 	if _attempt == null:
 		return

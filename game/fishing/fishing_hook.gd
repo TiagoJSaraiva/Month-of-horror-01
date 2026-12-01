@@ -1,38 +1,37 @@
 class_name FishingHook
 extends RigidBody3D
-## Anzol com boia, um corpo físico: voa com gravidade e momentum, boia na água acompanhando as
-## ondas e fica preso à vara pela linha. As contas ficam em HookRules; aqui só se lê o mundo e se
-## aplica o resultado. É filho da vara com top_level, para a câmera não o carregar.
+## Anzol com boia, um corpo físico: voa com gravidade e arrasto do ar, entra na água com empuxo e
+## arrasto da água, boia acompanhando as ondas e fica preso à vara pela linha. As contas ficam em
+## HookRules; aqui só se lê o mundo e se aplica o resultado. É filho da vara com top_level, para a
+## câmera não o carregar.
 
-## Pousou na água; [param distance] é a distância horizontal até a vara.
-signal landed(distance: float)
-## Bateu em algo sólido do barco durante o voo.
-signal hit_obstacle
+## Pousou na água; [param position] é onde ele tocou a superfície.
+signal landed(position: Vector3)
+## Parou no barco sem chegar à água: o lançamento não valeu.
+signal landed_on_boat
 ## Voou tempo demais sem chegar à água.
 signal lost
 
 enum State { STOWED, FLYING, FLOATING }
 
 ## Tempo máximo de voo, em segundos, antes de dar o lançamento por perdido.
-const MAX_FLIGHT_SECONDS: float = 6.0
+const MAX_FLIGHT_SECONDS: float = 10.0
 ## Comprimento de linha tratado como sem limite durante o voo.
 const UNLIMITED_LINE: float = 1.0e6
 ## Menor comprimento de linha, em metros.
 const MIN_LINE_LENGTH: float = 0.5
+## Velocidade, em m/s, abaixo da qual o anzol em contato com o barco conta como parado.
+const REST_SPEED: float = 0.5
+## Quanto tempo, em segundos, parado em contato com o barco até o lançamento ser dado como perdido.
+const REST_SECONDS: float = 0.6
 
 ## Ponta da vara, onde a linha está presa.
 @export var line_anchor: Node3D
+## Raio da boia, em metros, usado nas contas de empuxo e de arrasto. A massa é a do corpo.
+@export var bobber_radius: float = 0.08
 @export_group("Água")
-## Rigidez da mola de flutuação, em 1/s².
-@export var water_stiffness: float = 60.0
-## Quanto o anzol fica abaixo da superfície em repouso, em metros.
-@export var float_depth: float = 0.03
-## Arrasto horizontal na água, em 1/s.
-@export var water_drag: float = 3.5
-## Arrasto vertical na água, em 1/s: alto para a boia assentar sem quicar para fora d'água.
-@export var water_vertical_drag: float = 9.0
-## Quanto a boia afunda a mais durante a mordida, em metros.
-@export var bite_depth: float = 0.12
+## Força, em newtons, com que o peixe puxa a boia para baixo durante a mordida.
+@export var bite_pull_force: float = 14.0
 ## Até quantos metros acima e abaixo do anzol procurar a superfície.
 @export var probe_range: float = 3.0
 @export_group("Linha")
@@ -51,42 +50,37 @@ var surface_y: float = -INF
 
 var _biting: bool = false
 var _flight_time: float = 0.0
+var _rest_time: float = 0.0
 var _target_line_length: float = UNLIMITED_LINE
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 @onready var _shape: CollisionShape3D = $CollisionShape3D
 
 
-## Escuta as colisões do voo e começa guardado.
+## Começa guardado.
 func _ready() -> void:
-	body_entered.connect(_on_body_entered)
 	stow()
 
 
-## Procura a água, pousa o anzol que a alcançou e aplica flutuação e limite da linha.
+## Procura a água, pousa o anzol que a alcançou, aplica arrasto, empuxo e limite da linha e, no
+## voo, dá o lançamento por perdido se o anzol assentou no barco ou voou demais.
 func _physics_process(delta: float) -> void:
 	if state == State.STOWED:
 		return
+	var immersion: float = _immersion()
 	if state == State.FLYING:
-		_flight_time += delta
-		if _flight_time > MAX_FLIGHT_SECONDS:
-			lost.emit()
+		if immersion > 0.0:
+			_land()
+		elif _has_failed_flight(delta):
 			return
-	var depth: float = _depth_in_water()
-	if state == State.FLYING and depth > 0.0:
-		_land()
 	var accel: Vector3 = Vector3.ZERO
-	if depth > 0.0:
-		var target_depth: float = float_depth + (bite_depth if _biting else 0.0)
+	if immersion > 0.0:
+		var pull: float = bite_pull_force if _biting else 0.0
 		accel += HookRules.water_acceleration(
-			depth,
-			linear_velocity,
-			_gravity * gravity_scale,
-			water_stiffness,
-			target_depth,
-			water_drag,
-			water_vertical_drag
+			immersion, linear_velocity, bobber_radius, mass, _gravity * gravity_scale, pull, delta
 		)
+	else:
+		accel += HookRules.air_acceleration(linear_velocity, bobber_radius, mass, delta)
 	if state == State.FLOATING:
 		line_length = move_toward(line_length, _target_line_length, reel_speed * delta)
 		var anchor: Vector3 = line_anchor.global_position
@@ -107,6 +101,7 @@ func launch(from: Vector3, velocity: Vector3) -> void:
 	state = State.FLYING
 	_biting = false
 	_flight_time = 0.0
+	_rest_time = 0.0
 	line_length = UNLIMITED_LINE
 	_target_line_length = UNLIMITED_LINE
 	surface_y = -INF
@@ -138,9 +133,9 @@ func reel_to(length: float) -> void:
 	_target_line_length = maxf(length, MIN_LINE_LENGTH)
 
 
-## Quanto o anzol está abaixo da superfície da água; 0 ou menos se está acima ou se não há água por
-## perto. Guarda a altura da superfície em surface_y.
-func _depth_in_water() -> float:
+## Quanto da boia está abaixo da superfície (0 se está acima ou se não há água por perto). Guarda a
+## altura da superfície em surface_y.
+func _immersion() -> float:
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		global_position + Vector3.UP * probe_range,
 		global_position + Vector3.DOWN * probe_range,
@@ -151,20 +146,31 @@ func _depth_in_water() -> float:
 		return 0.0
 	var surface: Vector3 = hit["position"]
 	surface_y = surface.y
-	return surface_y - global_position.y
+	return HookRules.immersion(surface_y, global_position.y, bobber_radius)
 
 
-## Passa a boiar e avisa a distância; a linha fica com a folga de line_slack.
+## Passa a boiar e avisa onde tocou a água; a linha fica com a folga de line_slack.
 func _land() -> void:
 	state = State.FLOATING
 	var anchor: Vector3 = line_anchor.global_position
 	line_length = maxf(global_position.distance_to(anchor) * line_slack, MIN_LINE_LENGTH)
 	_target_line_length = line_length
-	var offset: Vector3 = global_position - anchor
-	landed.emit(Vector2(offset.x, offset.z).length())
+	landed.emit(global_position)
 
 
-## Durante o voo, qualquer colisão com o barco encerra o lançamento.
-func _on_body_entered(_body: Node) -> void:
-	if state == State.FLYING:
-		hit_obstacle.emit()
+## Diz se o voo falhou e avisa: o anzol voou tempo demais ou ficou parado em contato com o barco.
+## Bater no barco e seguir caindo não é falha: o anzol só quica e pode ainda cair no mar.
+func _has_failed_flight(delta: float) -> bool:
+	_flight_time += delta
+	if _flight_time > MAX_FLIGHT_SECONDS:
+		lost.emit()
+		return true
+	var resting: bool = HookRules.is_resting(linear_velocity.length(), REST_SPEED)
+	if get_contact_count() > 0 and resting:
+		_rest_time += delta
+	else:
+		_rest_time = 0.0
+	if _rest_time >= REST_SECONDS:
+		landed_on_boat.emit()
+		return true
+	return false
