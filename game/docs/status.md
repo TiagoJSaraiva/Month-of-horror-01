@@ -4,7 +4,10 @@
 - MVP em andamento, seguindo o roteiro de `docs/escopo-mvp.md`. Feitos M0 a M9: fundação, noite e pedido, pesca, loop da run, iluminação, combate, tempestade, cartas e dificuldade, meta e menus, mar e céu. O roteiro do MVP está completo.
 - Jogável hoje, com o barco e os personagens em greybox:
   - run de noites encadeadas, com bilhete na mesa e alfinete por resultado;
-  - pedido crescente, pesca com isca e minijogo, entrega no freezer;
+  - pedido crescente, pesca com isca, entrega no freezer;
+  - pulo (Espaço), corrida (Shift) e agachar (C ou Ctrl), com teto livre para levantar;
+  - morte ao cair no mar (gatilho sob a superfície; a amurada hoje impede a queda);
+  - pesca do lote V1 (decisões 0026 e 0027): medidor de força em dois cliques, anzol físico (arrasto do ar, empuxo e arrasto da água por fórmulas, sem alcance máximo), linha simulada, fisgada com puxadinha da vara e giro da câmera, e puxada com QTEs de roda por nível do peixe (os erros nunca podem passar os acertos, então errar o primeiro QTE perde o peixe); a espera pela mordida cai com a distância real onde o anzol pousa;
   - 3 vidas, passe livre secreto, tela de fim de run e nova run;
   - gerador, 6 lâmpadas, luz de emergência e manutenção segurando E;
   - lanterna no F, que atordoa, com a bateria recarregada na caixa de pilhas da mesa;
@@ -16,6 +19,7 @@
   - dificuldade crescendo a cada noite;
   - menu principal, pausa no Esc, pontos no fim da run e upgrades permanentes salvos em `user://meta_progress.cfg`;
   - céu do addon Sky3D seguindo o relógio da noite (estrelas, Via Láctea, lua cheia, amanhecer) e fechando na tempestade, e oceano com ondas do addon Boujie Water Shader, ambos provisórios (decisão 0016).
+- Lote V1 pós-MVP feito em 2026-12 (a página do Notion não estava no workspace conectado; foi pela descrição do desenvolvedor). Ficou de fora a "vara enorme". O anzol não cancela mais ao bater no barco: só se assentar nele sem achar o mar. Nenhuma parte do lote foi jogada ainda.
 - Regras de cada sistema em `docs/sistemas/` (movimento, balanço, noite, pedido, mãos, pesca, run, iluminação, combate, inimigos, tempestade, cartas, dificuldade, meta).
 - Infraestrutura alinhada ao `godot-template`: sem o fluxo multiagente (0017), parse que compila todos os scripts com os autoloads (0018), check reprovando gdtoolkit ausente, branch só a pedido do desenvolvedor (0019) ferramentas em Node para Windows e Linux, com o caminho do Godot no `.env` local (0020), e colaboração por fork com `/configurar`, `/colaborar`, `/integrar` e CI no GitHub Actions (0021). Esta máquina está configurada como dono.
 - `##` em toda função do jogo (0022): as 292 funções que faltavam foram documentadas, e o check reprova função sem `##` ou alterada com o `##` sem revisão. Os textos foram escritos lendo cada corpo e revisados por sistema (um subagente Haiku por sistema, 101 achados corrigidos em `5d43c10`); o desenvolvedor ainda não os leu: corrija no diff o que estiver impreciso.
@@ -33,8 +37,11 @@
   - a GPU é uma Radeon integrada com 512 MB dedicados e driver de 2020 (`27.20.14016.13`).
   - Hipótese principal: disputa de recurso de vídeo entre editores D3D12 abertos ao mesmo tempo (The Beacon estava aberto desde 26/11). Teste: fechar os outros editores, reabrir só este e dar playtest; se falhar, abrir o The Beacon depois e ver se ele passa a falhar. Paliativos: desligar o embutimento (Editor Settings → Run → Window Placement → Game Embed Mode) e Single Window Mode; correção provável: atualizar o driver da AMD. Trocar para Compatibility resolveria, mas contradiz a decisão 0010.
 - Depois de resolver a pendência acima, avaliar a escala em pixels inteiros da baixa resolução: hoje o 3D tem sempre 324 linhas, e em 1080p cada pixel vira 3,33 px de largura desigual (o plano ficou na conversa de 2026-11-28: `LowResView` com `stretch = false`, `scale` no container e tamanho do `SubViewport` pela janela).
+- Afogamento só testado por teletransporte: a amurada de 1,1 m e o pulo de 0,8 m impedem de cair. A linha de 1 px pode piscar na baixa resolução (se incomodar, trocar por uma faixa fina), e a corda esticada cede uns 0,25 m em 5 m.
 - Dois pontos de código a decidir (achados na revisão dos `##`, nada mudou): `enemies/flyer/flyer.gd::_target_point` mira a cabeça do jogador quando a lâmpada alvo sumiu, então o mergulho não causa dano; e `ui/transition_overlay/transition_overlay.gd::_restart_tween` cancela o tween, o que pode deixar um `await` da `Run` parado (não verificado).
 - Teste intermitente: `test/scenes/card_selection_test.gd` (`test_choosing_a_card_equips_it_and_starts_the_first_night`) falhou uma vez na suíte completa e passou nas repetições, isolado e na suíte. Em 2026-11-27 o check completo também falhou uma vez (teste não identificado, a saída não foi guardada) e passou na repetição; da próxima, guardar o log. Investigar a dependência de tempo antes que ele reprove um pull request no CI.
+- **Jogar o lote V1** e ajustar o game feel (todos `@export` ou constantes): medidor (`meter_speed`), velocidade máxima do anzol (30 m/s, uns 37 m), `bite_half_distance` (30 m) e piso da espera (0,2), puxão da mordida (14 N), ritmo e zona dos QTEs (`FightRules`), roda no HUD (sem captura de tela), puxadinha e giro da câmera. A entrada do anzol na água usa a densidade real, então ele perde a velocidade em poucos centímetros; se parecer seco, discutir um coeficiente ajustado.
+- Relato do desenvolvedor, não reproduzido: com a água, às vezes não dava para lançar mesmo olhando para o mar. Uma sonda lançou 21 vezes do convés (força mínima a máxima, olhando para cima, para frente e para baixo) e todos pousaram no mar. Se voltar a acontecer, anotar força do medidor, direção do olhar e mensagem.
 - Jogar o MVP inteiro de ponta a ponta e decidir com o desenvolvedor o que vem depois: refinar valores, ou começar o que ficou fora do MVP (assets no lugar da greybox, áudio, gaivotas no amanhecer; ver `docs/escopo-mvp.md`).
 - As decisões 0011 e 0014 ainda citam o M9 como o marco dos assets. Se os assets ficarem para depois do MVP, registrar uma nova decisão que atualize esse prazo.
 - Ao trocar o barco por asset: refazer a área seca da chuva (`night/rain_drop.gdshader`) e conferir a malha de navegação (decisão 0014).
@@ -49,7 +56,7 @@
 - Cartas: clicar nas cartas, no reroll e na troca com o mouse; conferir os efeitos na noite seguinte.
 - Dificuldade: como ela sobe ao longo de várias noites (valores em `docs/sistemas/dificuldade.md`).
 - Meta: o fluxo menu → run → pausa → fim de run → menu, compras de upgrade, e fechar e reabrir o jogo para ver o progresso salvo.
-- Mar e céu: o mar sem água no convés, inclusive com o balanço forte; a boia com as ondas (a física da água é um plano fixo em y = 0 e as ondas sobem e descem até 0,35 m); o céu ao longo da noite e na tempestade; o desempenho do oceano.
+- Mar e céu: o mar sem água no convés, inclusive com o balanço forte; a boia com as ondas (a física da água é um plano fixo na altura do mar e as ondas visuais sobem e descem até 0,35 m, então a boia pode parecer um pouco acima ou abaixo da crista); o céu ao longo da noite e na tempestade; o desempenho do oceano.
 - Balanço novo (`docs/sistemas/balanco.md`): se o barco ainda mexe demais ou de menos (amplitudes e períodos no `OutsideWorld`), se a compensação da câmera (`ViewStabilizer` no `Player`) deixa o interior "bêbado" e como fica na tempestade, onde a compensação não escala; o tamanho da lua (0,02); a espuma do casco e a área seca da chuva com o mar 0,6 m mais baixo.
 - Refinamento de valores fica para depois, por decisão do desenvolvedor.
 
@@ -59,7 +66,7 @@
 - A área seca da chuva está fixa nas medidas do interior da cabine (`night/rain_drop.gdshader`). Se a cabine mudar, atualizar.
 - No `.tscn`, o `Transform3D` guarda a base por linhas. Rotações escritas à mão precisam ser conferidas rodando a cena; isso causou o bug corrigido em `25ce483`.
 - O console mostra, a cada noite, um aviso sobre a malha de navegação ler as formas CSG. É esperado enquanto o barco for CSG (decisão 0014).
-- A vara atravessa paredes, não há linha de pesca e o item carregado fica por cima da dica do HUD; o galão aparece grande nas mãos.
+- A vara atravessa paredes e o item carregado fica por cima da dica do HUD; o galão aparece grande nas mãos.
 - Sem som (fora do MVP).
 - Durante a noite não há onde ver as cartas equipadas (só na seleção); o diário seria um bom lugar.
 - O pool tem só 9 cartas: os slots enchem na noite 4 e as seleções encolhem conforme o pool esvazia.
