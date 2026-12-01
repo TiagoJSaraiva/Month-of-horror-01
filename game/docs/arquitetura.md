@@ -56,7 +56,7 @@ test/scenes/        testes de cena (gdUnit4 scene runner)
   - `TableNote`, o bilhete dos clientes na mesa (ver `docs/sistemas/run.md`);
   - `Actors`, com tudo o que congela no amanhecer: o `Player`, que começa na cabine olhando para a porta, o `FishmanSpawner` (`ClimbPoints` e os peixes-homens criados) e o `FlyerSpawner` (voadores da tempestade); ver `docs/sistemas/inimigos.md`;
   - `Items`, itens largados no convés (`DroppedItem`);
-  - `OutsideWorld` (`BoatSway`), com `Sea` (nó `Ocean` do addon Boujie Water Shader, com ondas; decisão 0016), `Water` (`WaterSurface`, a física da superfície) e o `Environment` do céu girando junto (`sky_rotation`). Tudo o que fica fora do barco entra aqui (decisão 0008; ver `docs/sistemas/balanco.md`).
+  - `OutsideWorld` (`BoatSway`), com `Sea` (nó `Ocean` do addon Boujie Water Shader, com ondas; decisão 0016), `Water` (`WaterSurface`, a física da superfície), `DrownZone` (afoga o jogador que cai no mar) e o `Environment` do céu girando junto (`sky_rotation`). Tudo o que fica fora do barco entra aqui (decisão 0008; ver `docs/sistemas/balanco.md`).
 
 ## Autoloads
 _Nenhum._
@@ -64,6 +64,7 @@ _Nenhum._
 ## Sinais entre sistemas
 - `NightClock.dawn_reached` → `Night._on_night_clock_dawn_reached` — congela `Actors` e a `Lighting` do barco e encerra a noite.
 - `Night.night_finished(order)` → `Run._on_night_night_finished` — amanhecer, avaliação do pedido e próxima noite ou fim de run.
+- `DrownZone.player_drowned` → `Night._on_drown_zone_player_drowned` — o afogamento tira toda a vida do jogador.
 - `Player.health.died` → `Night._on_player_health_died` → `Night.player_died` → `Run._on_night_player_died` — a morte congela a noite e encerra a run com "YOU DIED".
 - `Run.run_over` e `Run.menu_opened` → `Main._open_menu` — solta o mouse para a seleção de cartas e o fim de run; `Run.menu_closed` → `Main._close_menu` o recaptura.
 - `CardSelectionScreen.card_chosen`, `card_replaced`, `refused` e `reroll_requested` → `Run` — a `Run` aplica no `RunState` e segue para a noite.

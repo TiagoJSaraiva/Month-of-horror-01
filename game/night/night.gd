@@ -1,8 +1,8 @@
 class_name Night
 extends Node3D
 ## Uma noite de pesca: gera o pedido, entrega-o ao diário do jogador, põe o bilhete na mesa,
-## sorteia a tempestade e repassa a intensidade dela, registra os peixes guardados no freezer e
-## encerra a ação dos personagens ao amanhecer ou com a morte do jogador.
+## sorteia a tempestade e repassa a intensidade dela, registra os peixes guardados no freezer, mata
+## o jogador que cai no mar e encerra a ação dos personagens ao amanhecer ou com a morte dele.
 
 signal night_finished(order: NightOrder)
 signal player_died
@@ -33,6 +33,7 @@ var _ended: bool = false
 @onready var _weather: StormWeather = $StormWeather
 @onready var _sky_driver: SkyDriver = $SkyDriver
 @onready var _sway: BoatSway = $OutsideWorld
+@onready var _drown_zone: DrownZone = $OutsideWorld/DrownZone
 @onready var _actors: Node3D = $Actors
 @onready var _player: Player = $Actors/Player
 @onready var _fishman_spawner: FishmanSpawner = $Actors/FishmanSpawner
@@ -44,8 +45,8 @@ var _ended: bool = false
 
 
 ## Gera o pedido e o mostra no diário, põe o bilhete na mesa, liga os sinais, inicia os spawners
-## (o de peixes-homens recebe a altura do mar), liga o balanço à compensação da câmera do jogador,
-## aplica os bônus e a dificuldade e sorteia a tempestade.
+## (o de peixes-homens recebe a altura do mar), liga o afogamento e o balanço à compensação da
+## câmera do jogador, aplica os bônus e a dificuldade e sorteia a tempestade.
 func _ready() -> void:
 	_rng.randomize()
 	order = NightOrder.new(OrderRules.generate(night_number, fish_species, _rng))
@@ -55,6 +56,7 @@ func _ready() -> void:
 	_freezer.fish_stored.connect(_on_freezer_fish_stored)
 	_player.hands.item_dropped.connect(_on_hands_item_dropped)
 	_player.health.died.connect(_on_player_health_died)
+	_drown_zone.player_drowned.connect(_on_drown_zone_player_drowned)
 	_fishman_spawner.sea_level = _sway.sea_level
 	_fishman_spawner.start(_lighting, _player, _player.health)
 	_flyer_spawner.start(_storm, _lighting, _player, _player.health)
@@ -89,6 +91,11 @@ func _on_player_health_died() -> void:
 	# O relógio para junto: o amanhecer não pode chegar durante a tela de morte.
 	_clock.process_mode = Node.PROCESS_MODE_DISABLED
 	player_died.emit()
+
+
+## O jogador caiu no mar: tira toda a vida dele, e a morte segue o caminho de sempre.
+func _on_drown_zone_player_drowned() -> void:
+	_player.health.damage(_player.health.max_health)
 
 
 ## Marca a noite como encerrada e para só os personagens, a manutenção e a tempestade: mar, céu e
