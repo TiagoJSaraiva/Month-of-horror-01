@@ -53,7 +53,7 @@ Lançar o anzol com um medidor de força, esperar a mordida, fisgar e vencer a p
   - O anzol é uma esfera (a boia: raio 0,08 m, massa 0,2 kg) e usa fórmulas, todas em `HookRules`: arrasto do ar quadrático, ½·ρ·Cd·A·v² (ρ = 1,2 kg/m³, Cd = 0,47); na água, empuxo de Arquimedes sobre o volume da calota submersa (ρ = 1025 kg/m³) e arrasto quadrático sobre a área submersa, sem coeficiente ajustado, então a velocidade some em poucos centímetros ao entrar e a boia assenta com pouco mais de um terço submerso. Os arrastos são integrados de forma implícita (v / (1 + c·|v|·dt)) para não instabilizarem em velocidade alta.
   - Na mordida, o peixe puxa a boia para baixo com 14 N. A superfície vem de um raio na camada `water`, então acompanha as ondas e o balanço. O corpo usa `continuous_cd` para não atravessar a amurada fina.
   - A linha tem comprimento máximo: ao pousar, 1,1 × a distância. Além dele, o anzol é puxado por uma mola (40 1/s²) e perde a velocidade que o afasta da vara.
-  - A linha visível (`FishingLine`) é a `RopeSimulation` de 20 pontos entre a `Tip` e o anzol, 2% mais longa que a distância, com gravidade 6 m/s², e nunca desce abaixo da superfície do mar.
+  - A linha visível (`FishingLine`) é a `RopeSimulation` de 20 pontos entre a `Tip` e o anzol, 2% mais longa que a distância, com gravidade 6 m/s², e nunca desce abaixo da superfície do mar. O nó é `top_level` e fica na origem do mundo, porque os pontos da corda já estão em coordenadas do mundo.
 
 ## Sinais
 - `FishingAttempt.state_changed(state)` → `FishingRod._on_attempt_state_changed`: anzol, medidor, mensagens, puxada e peixe para as mãos.
@@ -68,6 +68,6 @@ Lançar o anzol com um medidor de força, esperar a mordida, fisgar e vencer a p
 - `test/unit/skill_check_test.gd`, `fight_rules_test.gd` e `fishing_fight_test.gd`: a roda (acerto, erro, tempo, zona longe do começo), a dificuldade por nível e a regra de que os erros nunca passam os acertos.
 - `test/unit/cast_meter_test.gd`, `cast_rules_test.gd`, `hook_rules_test.gd` e `rope_simulation_test.gd`: as regras puras do lançamento, do anzol (empuxo, calota, arrasto implícito, velocidade terminal, alcance sem arrasto, equilíbrio da boia) e da corda.
 - `test/scenes/fishing_hook_test.gd`: o anzol voa, pousa, boia, desacelera ao entrar na água, passa de 32 m com força total, afunda na mordida, é segurado pela linha esticada, bate na parede e ainda cai no mar, assenta no convés (`landed_on_boat`) e é guardado.
-- `test/scenes/fishing_cast_test.gd`: dois cliques lançam o anzol sobre a amurada até o mar, e o botão direito no medidor libera as mãos.
+- `test/scenes/fishing_cast_test.gd`: dois cliques lançam o anzol sobre a amurada até o mar, a linha desenhada vai da ponta da vara ao anzol, e o botão direito no medidor libera as mãos.
 - `test/scenes/fishing_reel_test.gd`: ao fisgar com o olhar desviado, a câmera volta a olhar para o anzol, a puxada começa no HUD e o botão direito desiste e libera tudo.
 - Para validar jogando: a sensação do lançamento e da corda, o ritmo e a dificuldade dos QTEs, a puxadinha e o giro da câmera, e a roda no HUD (não há captura de tela dela ainda).

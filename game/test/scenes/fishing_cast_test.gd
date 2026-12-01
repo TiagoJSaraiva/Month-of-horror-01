@@ -42,6 +42,15 @@ func test_two_clicks_cast_the_hook_into_the_sea() -> void:
 	assert_float(hook.global_position.x).is_greater(3.0)
 	assert_float(hook.global_position.y).is_between(-1.5, 0.5)
 	assert_array(hints).contains([WAITING_HINT])
+	# A linha desenhada vai da ponta da vara ao anzol, no mundo.
+	var line: Node3D = runner.find_child("FishingLine") as Node3D
+	var tip: Node3D = runner.find_child("Tip") as Node3D
+	var drawn: MeshInstance3D = line.get_child(0) as MeshInstance3D
+	var vertices: PackedVector3Array = drawn.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var first: Vector3 = drawn.global_transform * vertices[0]
+	var last: Vector3 = drawn.global_transform * vertices[vertices.size() - 1]
+	assert_float(first.distance_to(tip.global_position)).is_less(0.05)
+	assert_float(last.distance_to(hook.global_position)).is_less(0.3)
 
 
 func test_cancelling_while_charging_frees_the_hands_and_closes_the_meter() -> void:

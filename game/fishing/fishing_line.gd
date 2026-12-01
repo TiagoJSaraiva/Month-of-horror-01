@@ -22,9 +22,12 @@ var _rope: RopeSimulation
 var _mesh: ImmediateMesh = ImmediateMesh.new()
 
 
-## Fica solta do pai (a câmera) e monta a malha da polilinha, escondida.
+## Fica solta do pai (a câmera), na origem do mundo, e monta a malha da polilinha, escondida.
 func _ready() -> void:
 	top_level = true
+	# O top_level guarda a pose global da câmera no spawn. Os pontos da corda já estão no mundo:
+	# sem zerar a pose, a linha era desenhada deslocada e girada, longe da ponta da vara.
+	global_transform = Transform3D.IDENTITY
 	var instance: MeshInstance3D = MeshInstance3D.new()
 	instance.mesh = _mesh
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
