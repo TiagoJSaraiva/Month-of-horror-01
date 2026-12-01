@@ -39,20 +39,23 @@ var _ended: bool = false
 @onready var _fishman_spawner: FishmanSpawner = $Actors/FishmanSpawner
 @onready var _flyer_spawner: FlyerSpawner = $Actors/FlyerSpawner
 @onready var _freezer: Freezer = $Boat/Freezer
+@onready var _helm: Helm = $Boat/Helm
 @onready var _lighting: BoatLighting = $Boat/Lighting
 @onready var _items: Node3D = $Items
 @onready var _table_note: TableNote = $TableNote
 
 
-## Gera o pedido e o mostra no diário, põe o bilhete na mesa, liga os sinais, inicia os spawners
-## (o de peixes-homens recebe a altura do mar), liga o afogamento e o balanço à compensação da
-## câmera do jogador, aplica os bônus e a dificuldade e sorteia a tempestade.
+## Gera o pedido e o entrega ao diário e ao volante, põe o bilhete na mesa, liga os sinais, inicia
+## os spawners (o de peixes-homens recebe a altura do mar), liga o afogamento e o balanço à
+## compensação da câmera do jogador, aplica os bônus e a dificuldade e sorteia a tempestade.
 func _ready() -> void:
 	_rng.randomize()
 	order = NightOrder.new(OrderRules.generate(night_number, fish_species, _rng))
 	_player.journal.display(night_number, order)
+	_helm.order = order
 	_table_note.show_note(table_note_text, table_note_pin)
 	_clock.dawn_reached.connect(_on_night_clock_dawn_reached)
+	_helm.steered.connect(_on_helm_steered)
 	_freezer.fish_stored.connect(_on_freezer_fish_stored)
 	_player.hands.item_dropped.connect(_on_hands_item_dropped)
 	_player.health.died.connect(_on_player_health_died)
@@ -74,8 +77,19 @@ func is_ended() -> bool:
 	return _ended
 
 
-## Encerra a noite no amanhecer, se ela ainda não acabou, e avisa pelo sinal night_finished.
+## Encerra a noite no amanhecer.
 func _on_night_clock_dawn_reached() -> void:
+	_finish_night()
+
+
+## O jogador voltou ao porto pelo volante, com o pedido completo: a noite acaba como no amanhecer.
+func _on_helm_steered() -> void:
+	_finish_night()
+
+
+## Encerra a noite pelo amanhecer ou pelo volante, se ela ainda não acabou, e avisa pelo sinal
+## night_finished.
+func _finish_night() -> void:
 	if _ended:
 		return
 	_end()
