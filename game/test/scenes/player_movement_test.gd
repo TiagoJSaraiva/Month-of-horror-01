@@ -24,6 +24,58 @@ func test_walks_forward_while_holding_move_forward() -> void:
 	assert_float(player.global_position.y).is_between(-0.05, 0.1)
 
 
+func test_sprinting_covers_more_ground_than_walking() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(auto_free(_create_world()))
+	var player: Player = runner.find_child("Player") as Player
+	await await_millis(200)
+	var start: Vector3 = player.global_position
+
+	runner.simulate_action_press("sprint")
+	runner.simulate_action_press("move_forward")
+	await await_millis(1000)
+	runner.simulate_action_release("move_forward")
+	runner.simulate_action_release("sprint")
+
+	# A 3,5 m/s × 1,6 = 5,6 m/s; em 1 s com a aceleração, bem acima do máximo de caminhada.
+	assert_float(-(player.global_position - start).z).is_between(4.0, 6.2)
+
+
+func test_jump_leaves_the_floor_and_lands_again() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(auto_free(_create_world()))
+	var player: Player = runner.find_child("Player") as Player
+	await await_millis(200)
+
+	runner.simulate_action_press("jump")
+	await await_millis(100)
+	runner.simulate_action_release("jump")
+	var peak: float = 0.0
+	for _step: int in 20:
+		await await_millis(30)
+		peak = maxf(peak, player.global_position.y)
+
+	# Com 4 m/s e gravidade 9,8, o topo fica perto de 0,8 m.
+	assert_float(peak).is_between(0.4, 1.1)
+	await await_millis(800)
+	assert_float(player.global_position.y).is_between(-0.05, 0.1)
+
+
+func test_crouching_lowers_the_eyes_and_standing_restores_them() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(auto_free(_create_world()))
+	var player: Player = runner.find_child("Player") as Player
+	var head: Node3D = player.find_child("Head") as Node3D
+	await await_millis(200)
+	var standing_eye: float = head.position.y
+
+	runner.simulate_action_press("crouch")
+	await await_millis(500)
+	var crouched_eye: float = head.position.y
+	runner.simulate_action_release("crouch")
+	await await_millis(500)
+
+	assert_float(crouched_eye).is_between(0.7, 1.0)
+	assert_float(head.position.y).is_between(standing_eye - 0.05, standing_eye + 0.05)
+
+
 func _create_world() -> Node3D:
 	var world: Node3D = Node3D.new()
 	var floor_body: StaticBody3D = StaticBody3D.new()

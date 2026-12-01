@@ -7,6 +7,8 @@ extends CharacterBody3D
 @export var walk_speed: float = 3.5
 @export var acceleration: float = 20.0
 @export var deceleration: float = 25.0
+## Velocidade vertical do pulo, em m/s (com a gravidade padrão, cerca de 0,8 m de altura).
+@export var jump_velocity: float = 4.0
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
@@ -21,23 +23,35 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 ## Compensação do balanço na câmera. Público para a Night ligá-lo ao balanço do barco.
 @onready var view_stabilizer: ViewStabilizer = $Head/ViewStabilizer
 @onready var _head: Node3D = $Head
+@onready var _stance: PlayerStance = $Stance
 @onready var _fishing_rod: FishingRod = %FishingRod
 @onready var _revolver: Revolver = %Revolver
 
 
-## Anda na direção do olhar com aceleração e freio, e aplica a gravidade fora do chão.
+## Anda na direção do olhar com aceleração e freio, na velocidade da postura (em pé, correndo ou
+## agachado), pula do chão e aplica a gravidade fora dele.
 func _physics_process(delta: float) -> void:
 	var input: Vector2 = Input.get_vector(
 		&"move_left", &"move_right", &"move_forward", &"move_back"
 	)
+	_stance.update(
+		Input.is_action_pressed(&"sprint"), Input.is_action_pressed(&"crouch"), input.y < 0.0, delta
+	)
 	var wish_direction: Vector3 = _head.global_basis * Vector3(input.x, 0.0, input.y)
 	var horizontal: Vector3 = MovementRules.next_horizontal_velocity(
-		velocity, wish_direction, walk_speed, acceleration, deceleration, delta
+		velocity,
+		wish_direction,
+		walk_speed * _stance.speed_multiplier(),
+		acceleration,
+		deceleration,
+		delta
 	)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
+	elif Input.is_action_just_pressed(&"jump") and _stance.stance != StanceRules.Stance.CROUCHING:
+		velocity.y = jump_velocity
 	move_and_slide()
 
 
