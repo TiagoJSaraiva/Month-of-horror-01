@@ -1,7 +1,7 @@
 class_name Hud
 extends CanvasLayer
 ## HUD em resolução nativa: mira, ação disponível e progresso de segurar E, dicas, isca atual,
-## vida, bateria da lanterna, munição, clarão de dano, medidor de lançamento, minijogo de pesca e
+## vida, bateria da lanterna, munição, clarão de dano, medidor de lançamento, puxada de pesca e
 ## bilhete da mesa.
 ## Recebe tudo pelo HudEvents (decisão 0012).
 
@@ -19,7 +19,7 @@ const INTERACT_KEY_LABEL: String = "[E]"
 @onready var _damage_flash: DamageFlash = $DamageFlash
 @onready var _hint_timer: Timer = $HintTimer
 @onready var _cast_meter_view: CastMeterView = $CastMeterView
-@onready var _minigame_view: FishingMinigameView = $FishingMinigameView
+@onready var _fight_view: FightView = $FightView
 @onready var _note_panel: Control = $NotePanel
 @onready var _note_text: Label = $NotePanel/NoteText
 
@@ -38,8 +38,8 @@ func _ready() -> void:
 	hud_events.bait_changed.connect(_on_hud_events_bait_changed)
 	hud_events.cast_meter_started.connect(_cast_meter_view.show_meter)
 	hud_events.cast_meter_finished.connect(_cast_meter_view.hide_meter)
-	hud_events.minigame_started.connect(_minigame_view.show_minigame)
-	hud_events.minigame_finished.connect(_minigame_view.hide_minigame)
+	hud_events.fight_started.connect(_fight_view.show_fight)
+	hud_events.fight_finished.connect(_fight_view.hide_fight)
 	hud_events.note_opened.connect(_on_hud_events_note_opened)
 	hud_events.note_closed.connect(_note_panel.hide)
 	hud_events.hold_progress_changed.connect(_on_hud_events_hold_progress_changed)
@@ -57,7 +57,7 @@ func reset() -> void:
 	_hint.text = ""
 	_hint_timer.stop()
 	_cast_meter_view.hide_meter()
-	_minigame_view.hide_minigame()
+	_fight_view.hide_fight()
 	_note_panel.hide()
 	_damage_flash.clear()
 	show()

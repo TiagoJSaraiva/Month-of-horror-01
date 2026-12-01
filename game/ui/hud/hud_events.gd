@@ -15,9 +15,9 @@ signal bait_changed(bait_name: String)
 ## O HUD desenha o medidor de força do lançamento lendo o modelo até receber cast_meter_finished.
 signal cast_meter_started(meter: CastMeter)
 signal cast_meter_finished
-## O HUD desenha o minijogo lendo o modelo até receber minigame_finished.
-signal minigame_started(minigame: FishingMinigame)
-signal minigame_finished
+## O HUD desenha a puxada (a roda do QTE e os acertos) lendo o modelo até receber fight_finished.
+signal fight_started(fight: FishingFight)
+signal fight_finished
 ## Texto do bilhete da mesa, mostrado até note_closed.
 signal note_opened(text: String)
 signal note_closed

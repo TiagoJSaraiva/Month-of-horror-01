@@ -34,7 +34,7 @@ test/scenes/        testes de cena (gdUnit4 scene runner)
   - `RunOverScreen` (camada 2).
 
   A interface (`Hud` e overlays) fica fora do `SubViewport`, em resolução nativa.
-- `ui/hud/hud.tscn` → `Hud` (`CanvasLayer`) → `DamageFlash`, `Crosshair`, `Prompt`, `HoldBar`, `Hint`, `Bait`, `Ammo`, `Health` e `Battery` (rótulo e barra), `HintTimer`, `FishingMinigameView` e `NotePanel`. `reset()` limpa o que sobrou de uma noite. Recebe tudo pelo canal `HudEvents` (decisão 0012).
+- `ui/hud/hud.tscn` → `Hud` (`CanvasLayer`) → `DamageFlash`, `Crosshair`, `Prompt`, `HoldBar`, `Hint`, `Bait`, `Ammo`, `Health` e `Battery` (rótulo e barra), `HintTimer`, `CastMeterView`, `FightView` e `NotePanel`. `reset()` limpa o que sobrou de uma noite. Recebe tudo pelo canal `HudEvents` (decisão 0012).
 - `ui/run_over/run_over_screen.tscn` → `RunOverScreen` (`CanvasLayer`) → `Background` → `Content` com título, `%Message`, `%Nights` e `%NewRunButton`.
 - `ui/transition_overlay/transition_overlay.tscn` → `TransitionOverlay` (`CanvasLayer`) → `Shade` (`ColorRect`) e `Message` (`Label`). Transições que podem ser aguardadas com `await`: `play_dawn()` escurece a tela e mostra "6:00 AM / The night is over."; `cover()` cobre de preto; `reveal(title)` mostra um título e revela a cena.
 - `player/player.tscn` → `Player` (`CharacterBody3D`) → `Stance` (`PlayerStance`: corrida e agachar; ver `docs/sistemas/movimento.md`), `CeilingCheck`, `Health` (vida; ver `docs/sistemas/combate.md`) e `Head` (`MouseLook`, com o filho `ViewStabilizer`, que compensa parte do balanço do barco na câmera):
@@ -81,8 +81,9 @@ _Nenhum._
 - `Fishman.removed` → `FishmanSpawner._on_fishman_removed` — libera a vaga do peixe-homem que fugiu ou morreu.
 - `Storm.started` e `Storm.ended` → `FlyerSpawner` — voadores só durante a tempestade. `Flyer.removed` → `FlyerSpawner._on_flyer_removed`.
 - `Hands.changed` → `FishingRod._on_hands_changed` e `Revolver._on_hands_changed` — cada ferramenta só aparece pronta na mão; a vara cancela a pesca e o revólver a recarga ao sair da mão.
-- `FishingAttempt.state_changed(state)` → `FishingRod._on_attempt_state_changed` — anzol, medidor, mensagens, minijogo e peixe para as mãos.
+- `FishingAttempt.state_changed(state)` → `FishingRod._on_attempt_state_changed` — anzol, medidor, mensagens, puxada e peixe para as mãos.
 - `FishingHook.landed(distance)` → `FishingRod._on_hook_landed` — começa a espera pela mordida. `FishingHook.hit_obstacle` e `lost` → `FishingRod._on_hook_lost` — o lançamento é cancelado.
+- `FishingFight.check_finished(hit)` → `FishingRod._on_fight_check_finished` — o anzol vem para perto a cada QTE. `FishingRod.look_requested(point)` → `MouseLook.turn_towards` — a câmera gira até o anzol na fisgada.
 
 ### Canal `HudEvents` (`ui/hud/hud_events.tres`, decisão 0012)
 Só apresentação, do mundo para o `Hud`. Quem emite e o `Hud` recebem o `.tres` por `@export`.
@@ -91,7 +92,7 @@ Só apresentação, do mundo para o `Hud`. Quem emite e o `Hud` recebem o `.tres
 - `hint_requested(text, seconds)` — mensagem embaixo da tela; com `seconds` 0, fica até a próxima.
 - `bait_changed(bait_name)` — isca atual.
 - `cast_meter_started(meter)` e `cast_meter_finished` — o `CastMeterView` desenha o medidor de força do lançamento lendo o modelo enquanto ele dura.
-- `minigame_started(minigame)` e `minigame_finished` — o `FishingMinigameView` desenha o minijogo lendo o modelo enquanto ele dura.
+- `fight_started(fight)` e `fight_finished` — o `FightView` desenha a roda do QTE e os pontos da puxada lendo o modelo enquanto ela dura.
 - `note_opened(text)` e `note_closed` — o `NotePanel` mostra o bilhete da mesa.
 - `health_changed(current, maximum)` e `player_damaged` — vida do jogador na barra `Health` e clarão do `DamageFlash`; emitidos pelo `Health` do jogador.
 - `ammo_changed(loaded, capacity, reloading)` — munição do revólver no rótulo `Ammo`.
@@ -106,7 +107,7 @@ Só apresentação, do mundo para o `Hud`. Quem emite e o `Hud` recebem o `.tres
 | `crouch` | C ou Ctrl (tecla física) | Agacha, segurando |
 | `toggle_journal` | Tab | Abre e fecha o diário (tratada pelo `Hands`) |
 | `drop_item` | G | Larga o item carregado no convés |
-| `primary_action` | Botão esquerdo | Com a vara: abrir o medidor, lançar (segundo clique), fisgar e (segurando) puxar a linha. Com o revólver: atirar |
+| `primary_action` | Botão esquerdo | Com a vara: abrir o medidor, lançar (segundo clique), fisgar e acertar os QTEs da puxada. Com o revólver: atirar |
 | `secondary_action` | Botão direito | Recolher a linha (inclusive no medidor) ou desistir do peixe |
 | `cycle_bait` | Q | Trocar a isca (com a linha fora d'água) |
 | `interact` | E | Interagir com o que está na mira; algumas ações exigem segurar |

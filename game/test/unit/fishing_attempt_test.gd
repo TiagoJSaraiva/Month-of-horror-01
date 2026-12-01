@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Tentativa de pesca: força do lançamento, espera, mordida, fisgada, puxada e fim.
+## Tentativa de pesca: força do lançamento, espera, mordida, fisgada, puxada com QTEs e fim.
 
 const STEP: float = 1.0 / 60.0
 const BITE_DELAY: float = 1.0
@@ -12,12 +12,11 @@ var _attempt: FishingAttempt
 
 
 func before_test() -> void:
-	# Mordida em tempo fixo e peixe parado no minijogo, para tempos previsíveis.
+	# Mordida em tempo fixo, para tempos previsíveis.
 	_fish = FishData.new()
 	_fish.bite_delay_min = BITE_DELAY
 	_fish.bite_delay_max = BITE_DELAY
-	_fish.swim_speed = 0.0
-	_fish.direction_changes_per_second = 0.0
+	_fish.level = 1
 	_attempt = _new_attempt(_fish, 5)
 
 
@@ -76,7 +75,7 @@ func test_bite_delay_stays_inside_the_species_range() -> void:
 		attempt.land(0.0)
 		var waited: float = 0.0
 		while attempt.state == FishingAttempt.State.WAITING and waited < 10.0:
-			attempt.update(STEP, false)
+			attempt.update(STEP)
 			waited += STEP
 		assert_float(waited).is_between(2.0 - STEP, 5.0 + STEP)
 
@@ -87,13 +86,13 @@ func test_landing_outside_the_cast_is_ignored() -> void:
 	assert_int(_attempt.state).is_equal(FishingAttempt.State.CHARGING)
 
 
-func test_hooking_during_the_bite_starts_the_minigame() -> void:
+func test_hooking_during_the_bite_starts_the_fight() -> void:
 	_cast_and_wait_for_the_bite()
 
 	_attempt.press()
 
 	assert_int(_attempt.state).is_equal(FishingAttempt.State.REELING)
-	assert_object(_attempt.minigame).is_not_null()
+	assert_object(_attempt.fight).is_not_null()
 
 
 func test_missing_the_hook_window_lets_the_fish_escape() -> void:
@@ -135,14 +134,35 @@ func test_cancelling_while_reeling_lets_the_fish_escape() -> void:
 	assert_int(_attempt.state).is_equal(FishingAttempt.State.ESCAPED)
 
 
-func test_winning_the_minigame_catches_the_fish() -> void:
+func test_hitting_every_qte_catches_the_fish() -> void:
 	_cast_and_wait_for_the_bite()
 	_attempt.press()
-	_attempt.minigame.fish_position = 0.1
 
-	_run(3.0)
+	for _qte: int in _attempt.fight.total:
+		_hit_the_next_qte()
 
 	assert_int(_attempt.state).is_equal(FishingAttempt.State.CAUGHT)
+
+
+func test_missing_the_first_qte_loses_the_fish() -> void:
+	_cast_and_wait_for_the_bite()
+	_attempt.press()
+	_run_until_the_qte()
+
+	# Clique logo no começo da volta, longe da zona.
+	_attempt.press()
+
+	assert_int(_attempt.state).is_equal(FishingAttempt.State.ESCAPED)
+
+
+func test_clicking_between_qtes_does_nothing() -> void:
+	_cast_and_wait_for_the_bite()
+	_attempt.press()
+
+	_attempt.press()
+
+	assert_int(_attempt.state).is_equal(FishingAttempt.State.REELING)
+	assert_int(_attempt.fight.misses).is_equal(0)
 
 
 func test_each_state_change_is_announced() -> void:
@@ -179,6 +199,24 @@ func _cast(distance_ratio: float) -> void:
 	_attempt.land(distance_ratio)
 
 
+## Espera, com a tentativa rodando, o próximo QTE aparecer.
+func _run_until_the_qte() -> void:
+	var guard: int = 0
+	while _attempt.fight.state == FishingFight.State.WAITING and guard < 2000:
+		_attempt.update(STEP)
+		guard += 1
+
+
+## Espera o QTE, gira o marcador até o meio da zona e clica.
+func _hit_the_next_qte() -> void:
+	_run_until_the_qte()
+	var check: SkillCheck = _attempt.fight.current_check
+	var middle: float = check.zone_start + check.zone_size / 2.0
+	while check.marker + check.speed * STEP < middle:
+		_attempt.update(STEP)
+	_attempt.press()
+
+
 func _cast_and_wait_for_the_bite() -> void:
 	_cast(0.0)
 	_run(BITE_DELAY + 0.1)
@@ -186,4 +224,4 @@ func _cast_and_wait_for_the_bite() -> void:
 
 func _run(seconds: float) -> void:
 	for _step: int in roundi(seconds / STEP):
-		_attempt.update(STEP, false)
+		_attempt.update(STEP)

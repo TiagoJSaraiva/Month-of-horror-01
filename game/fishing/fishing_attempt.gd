@@ -2,7 +2,7 @@ class_name FishingAttempt
 extends RefCounted
 ## Uma tentativa de pesca, do medidor de força ao fim (regras puras): o jogador trava a força do
 ## lançamento, o anzol voa, a espera pela mordida depende da distância alcançada, há uma janela
-## curta para fisgar e, fisgado o peixe, roda o minijogo.
+## curta para fisgar e, fisgado o peixe, roda a puxada com QTEs.
 
 signal state_changed(state: State)
 
@@ -17,8 +17,8 @@ var fish: FishData
 var cast_meter: CastMeter
 ## Força travada no segundo clique, de 0 a 1.
 var cast_power: float = 0.0
-## Existe só a partir da fisgada.
-var minigame: FishingMinigame
+## A puxada com QTEs; existe só a partir da fisgada.
+var fight: FishingFight
 
 var _fishing_power: float
 var _rng: RandomNumberGenerator
@@ -47,9 +47,9 @@ func is_finished() -> bool:
 	return state in [State.CAUGHT, State.ESCAPED, State.CANCELLED]
 
 
-## Avança a tentativa: o medidor de força, a espera pela mordida, a janela de fisgada ou o
-## minijogo. [param reeling] indica se o jogador segura o botão no minijogo.
-func update(delta: float, reeling: bool) -> void:
+## Avança a tentativa: o medidor de força, a espera pela mordida, a janela de fisgada ou a
+## puxada.
+func update(delta: float) -> void:
 	match state:
 		State.CHARGING:
 			cast_meter.update(delta)
@@ -63,25 +63,25 @@ func update(delta: float, reeling: bool) -> void:
 			if _time_left <= 0.0:
 				_set_state(State.ESCAPED)
 		State.REELING:
-			minigame.update(delta, reeling)
-			if minigame.state == FishingMinigame.State.CAUGHT:
-				_set_state(State.CAUGHT)
-			elif minigame.state == FishingMinigame.State.ESCAPED:
-				_set_state(State.ESCAPED)
+			fight.update(delta)
+			_end_if_fight_finished()
 
 
 ## Clique principal: trava a força do lançamento; fisga durante a mordida; na espera, recolhe a
-## linha. Com o anzol no ar, não faz nada.
+## linha; na puxada, responde ao QTE em andamento. Com o anzol no ar, não faz nada.
 func press() -> void:
 	match state:
 		State.CHARGING:
 			cast_power = cast_meter.lock()
 			_set_state(State.CASTING)
 		State.BITING:
-			minigame = FishingMinigame.new(fish, _fishing_power, _rng)
+			fight = FishingFight.new(fish, _fishing_power, _rng)
 			_set_state(State.REELING)
 		State.WAITING:
 			_set_state(State.CANCELLED)
+		State.REELING:
+			fight.press()
+			_end_if_fight_finished()
 
 
 ## O anzol pousou na água. [param distance_ratio], de 0 a 1, é a distância em relação ao alcance
@@ -102,6 +102,14 @@ func cancel() -> void:
 		_set_state(State.ESCAPED)
 	elif state in [State.CHARGING, State.CASTING, State.WAITING, State.BITING]:
 		_set_state(State.CANCELLED)
+
+
+## Termina a tentativa se a puxada acabou: pescado ou escapou.
+func _end_if_fight_finished() -> void:
+	if fight.state == FishingFight.State.CAUGHT:
+		_set_state(State.CAUGHT)
+	elif fight.state == FishingFight.State.ESCAPED:
+		_set_state(State.ESCAPED)
 
 
 ## Troca o estado e avisa pelo sinal state_changed.

@@ -1,13 +1,23 @@
 class_name FishingRod
 extends Node3D
 ## Vara de pesca na mão direita: o primeiro clique abre o medidor de força, o segundo lança o anzol
-## físico, e a vara troca de isca e conduz a tentativa.
+## físico, e a vara troca de isca e conduz a tentativa, da mordida à puxada com QTEs.
 ## As regras ficam em FishingAttempt; aqui entram só o input, o visual e as mensagens.
+
+## A vara pede que a câmera olhe para [param point] (o anzol, na fisgada).
+signal look_requested(point: Vector3)
+
+## Quanto a ponta da vara recua ao fisgar, em metros, e quanto dura o recuo e a volta.
+const KICK_DISTANCE: float = 0.12
+const KICK_OUT_SECONDS: float = 0.08
+const KICK_BACK_SECONDS: float = 0.3
+## Comprimento da linha, em metros, a que o anzol chega com a puxada completa.
+const REEL_END_LENGTH: float = 2.5
 
 @export var hands: Hands
 @export var hud_events: HudEvents
 @export var baits: Array[BaitData] = []
-## Multiplica a velocidade da captura no minijogo. Cartas e upgrades vão aumentar.
+## Aumenta a zona de acerto dos QTEs da puxada. Cartas e upgrades vão aumentar.
 @export var fishing_power: float = 1.0
 ## Chance, de 0 a 1, de o peixe pescado vir em dobro (carta lendária).
 @export var double_catch_chance: float = 0.0
@@ -30,6 +40,8 @@ var _bait_index: int = 0
 var _attempt: FishingAttempt
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _meter_open: bool = false
+var _fight_start_length: float = 0.0
+var _kick_tween: Tween
 
 @onready var _model: Node3D = $Model
 @onready var _tip: Marker3D = $Model/Tip
@@ -52,7 +64,8 @@ func _ready() -> void:
 
 
 ## Com a vara na mão: o primário abre o medidor (sem tentativa) ou age na tentativa (travar a força,
-## fisgar); o secundário desiste, se há tentativa; a tecla de isca troca a isca, só sem tentativa.
+## fisgar, responder ao QTE); o secundário desiste, se há tentativa; a tecla de isca troca a isca,
+## só sem tentativa.
 func _unhandled_input(event: InputEvent) -> void:
 	if hands == null or baits.is_empty() or not hands.state.is_tool_ready(HandsState.Tool.ROD):
 		return
@@ -71,10 +84,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-## Avança a tentativa em andamento a cada quadro; segurar o botão primário puxa a linha no minijogo.
+## Avança a tentativa em andamento a cada quadro.
 func _process(delta: float) -> void:
 	if _attempt != null:
-		_attempt.update(delta, Input.is_action_pressed(&"primary_action"))
+		_attempt.update(delta)
 
 
 ## Cria a tentativa, ocupa as mãos e abre o medidor de força no HUD.
@@ -111,8 +124,8 @@ func _close_meter() -> void:
 
 
 ## Reage a cada estado da tentativa: ao travar a força, lança o anzol; na mordida, afunda a boia e
-## pede a fisgada; no minijogo, pede para puxar e abre o HUD dele; nos estados finais, encerra via
-## _finish.
+## pede a fisgada; na puxada, dá a puxadinha, vira a câmera para o anzol e abre o HUD dela; nos
+## estados finais, encerra via _finish.
 func _on_attempt_state_changed(state: FishingAttempt.State) -> void:
 	match state:
 		FishingAttempt.State.CASTING:
@@ -125,14 +138,41 @@ func _on_attempt_state_changed(state: FishingAttempt.State) -> void:
 			_hook.set_biting(true)
 			hud_events.hint_requested.emit("Something's biting! Click to hook it.", 0.0)
 		FishingAttempt.State.REELING:
-			hud_events.hint_requested.emit("Hold the mouse button to reel.", 0.0)
-			hud_events.minigame_started.emit(_attempt.minigame)
+			hud_events.hint_requested.emit("", 0.0)
+			_start_fight()
 		FishingAttempt.State.CAUGHT:
 			_finish("You caught a %s!" % _attempt.fish.display_name)
 		FishingAttempt.State.ESCAPED:
 			_finish("It got away...")
 		FishingAttempt.State.CANCELLED:
 			_finish("")
+
+
+## Começa a puxada: a vara dá uma puxadinha, a câmera vira para o anzol, o HUD mostra os QTEs e
+## cada QTE resolvido traz o anzol mais perto.
+func _start_fight() -> void:
+	_fight_start_length = _hook.line_length
+	_attempt.fight.check_finished.connect(_on_fight_check_finished)
+	hud_events.fight_started.emit(_attempt.fight)
+	_kick_rod()
+	look_requested.emit(_hook.global_position)
+
+
+## A vara recua e volta, a puxadinha de quem sente o peixe fisgar.
+func _kick_rod() -> void:
+	if _kick_tween != null:
+		_kick_tween.kill()
+	var rest: Vector3 = _model.position
+	_kick_tween = create_tween()
+	_kick_tween.tween_property(
+		_model, "position", rest + Vector3(0.0, 0.0, KICK_DISTANCE), KICK_OUT_SECONDS
+	)
+	_kick_tween.tween_property(_model, "position", rest, KICK_BACK_SECONDS)
+
+
+## Cada QTE resolvido encurta a linha: o anzol vem para perto da vara conforme a puxada avança.
+func _on_fight_check_finished(_hit: bool) -> void:
+	_hook.reel_to(lerpf(_fight_start_length, REEL_END_LENGTH, _attempt.fight.progress()))
 
 
 ## O anzol pousou na água: repassa a distância à tentativa, que começa a esperar a mordida.
@@ -149,14 +189,14 @@ func _on_hook_lost() -> void:
 	hud_events.hint_requested.emit("Cast over the water.", result_hint_seconds)
 
 
-## Encerra a tentativa: recolhe o anzol, fecha o medidor e o HUD do minijogo (se estavam abertos),
+## Encerra a tentativa: recolhe o anzol, fecha o medidor e o HUD da puxada (se estavam abertos),
 ## libera as mãos, mostra a mensagem e, se pescado, entrega o peixe, às vezes em dobro.
 func _finish(message: String) -> void:
 	var caught_fish: FishData = (
 		_attempt.fish if _attempt.state == FishingAttempt.State.CAUGHT else null
 	)
-	if _attempt.minigame != null:
-		hud_events.minigame_finished.emit()
+	if _attempt.fight != null:
+		hud_events.fight_finished.emit()
 	_close_meter()
 	_attempt = null
 	_hook.stow()

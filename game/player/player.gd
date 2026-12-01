@@ -22,10 +22,15 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 @onready var flashlight: Flashlight = %Flashlight
 ## Compensação do balanço na câmera. Público para a Night ligá-lo ao balanço do barco.
 @onready var view_stabilizer: ViewStabilizer = $Head/ViewStabilizer
-@onready var _head: Node3D = $Head
+@onready var _head: MouseLook = $Head
 @onready var _stance: PlayerStance = $Stance
 @onready var _fishing_rod: FishingRod = %FishingRod
 @onready var _revolver: Revolver = %Revolver
+
+
+## Liga a vara ao olhar: ao fisgar, a câmera gira até o anzol.
+func _ready() -> void:
+	_fishing_rod.look_requested.connect(_head.turn_towards)
 
 
 ## Anda na direção do olhar com aceleração e freio, na velocidade da postura (em pé, correndo ou

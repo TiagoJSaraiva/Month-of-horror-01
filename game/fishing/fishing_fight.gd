@@ -16,6 +16,8 @@ var state: State = State.WAITING
 var fish: FishData
 var hits: int = 0
 var misses: int = 0
+## Resultado de cada QTE já resolvido, na ordem (true = acerto), para o HUD.
+var history: Array[bool] = []
 ## Quantos QTEs a puxada tem no total.
 var total: int
 ## O QTE em andamento; nulo fora do estado CHECKING.
@@ -88,10 +90,11 @@ func _start_check() -> void:
 	check_started.emit(current_check)
 
 
-## Conta o acerto ou o erro do QTE que acabou e decide: erros acima dos acertos, o peixe escapa;
-## todos resolvidos, é pescado; senão, espera o próximo.
+## Conta o acerto ou o erro do QTE que acabou, guarda no histórico e decide: erros acima dos
+## acertos, o peixe escapa; todos resolvidos, é pescado; senão, espera o próximo.
 func _resolve_check() -> void:
 	var hit: bool = current_check.state == SkillCheck.State.HIT
+	history.append(hit)
 	if hit:
 		hits += 1
 	else:
