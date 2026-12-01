@@ -5,7 +5,8 @@
 [ext_resource type="Script" path="res://player/journal.gd" id="3_journal"]
 [ext_resource type="Script" path="res://player/hands.gd" id="4_hands"]
 [ext_resource type="Script" path="res://fishing/fishing_rod.gd" id="5_fishing_rod"]
-[ext_resource type="PackedScene" path="res://fishing/bobber.tscn" id="6_bobber"]
+[ext_resource type="PackedScene" path="res://fishing/fishing_hook.tscn" id="6_hook"]
+[ext_resource type="Script" path="res://fishing/fishing_line.gd" id="17_fishing_line"]
 [ext_resource type="Resource" path="res://ui/hud/hud_events.tres" id="7_hud_events"]
 [ext_resource type="Script" path="res://fish/bait_data.gd" id="8_bait_data"]
 [ext_resource type="Resource" path="res://fish/data/worm.tres" id="9_worm"]
@@ -103,12 +104,16 @@ transform = Transform3D(1, 0, 0, 0, 0.866, -0.5, 0, 0.5, 0.866, 0.22, -0.2, -0.6
 cast_shadow = 0
 mesh = SubResource("BoxMesh_rod")
 
-[node name="Aim" type="RayCast3D" parent="Head/Camera3D/FishingRod"]
-target_position = Vector3(0, 0, -15)
-collision_mask = 9
+[node name="Tip" type="Marker3D" parent="Head/Camera3D/FishingRod/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.45)
 
-[node name="Bobber" parent="Head/Camera3D/FishingRod" instance=ExtResource("6_bobber")]
-top_level = true
+[node name="FishingHook" parent="Head/Camera3D/FishingRod" node_paths=PackedStringArray("line_anchor") instance=ExtResource("6_hook")]
+line_anchor = NodePath("../Model/Tip")
+
+[node name="FishingLine" type="Node3D" parent="Head/Camera3D/FishingRod" node_paths=PackedStringArray("hook", "line_anchor")]
+script = ExtResource("17_fishing_line")
+hook = NodePath("../FishingHook")
+line_anchor = NodePath("../Model/Tip")
 
 [node name="Journal" type="Node3D" parent="Head"]
 transform = Transform3D(1, 0, 0, 0, 0.603, 0.798, 0, -0.798, 0.603, 0, -0.33, -0.25)

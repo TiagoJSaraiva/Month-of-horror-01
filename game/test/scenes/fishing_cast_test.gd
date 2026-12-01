@@ -1,0 +1,61 @@
+extends GdUnitTestSuite
+## Comportamento principal do lançamento: o primeiro clique abre o medidor, o segundo lança o anzol,
+## que voa sobre a amurada, pousa no mar e fica esperando a mordida.
+
+const NIGHT_SCENE: String = "res://night/night.tscn"
+const PLAYER_ON_DECK: Vector3 = Vector3(0.0, 1.0, 1.0)
+## Ponto no mar, a boreste, na altura da cabeça do jogador: a câmera olha para o horizonte.
+const SEA_LOOK_POINT: Vector3 = Vector3(40.0, 2.6, 1.0)
+const WAITING_HINT: String = "Waiting for a bite..."
+
+
+func test_two_clicks_cast_the_hook_into_the_sea() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(NIGHT_SCENE)
+	var player: Player = runner.find_child("Player") as Player
+	var camera: Camera3D = runner.find_child("Camera3D") as Camera3D
+	var hook: FishingHook = runner.find_child("FishingHook") as FishingHook
+	var hud_events: HudEvents = (runner.find_child("FishingRod") as FishingRod).hud_events
+	var hints: Array[String] = []
+	hud_events.hint_requested.connect(
+		func(text: String, _seconds: float) -> void: hints.append(text)
+	)
+	var meters: Array[int] = [0, 0]
+	hud_events.cast_meter_started.connect(func(_meter: CastMeter) -> void: meters[0] += 1)
+	hud_events.cast_meter_finished.connect(func() -> void: meters[1] += 1)
+	player.global_position = PLAYER_ON_DECK
+	await await_millis(100)
+	camera.look_at(SEA_LOOK_POINT)
+	await await_millis(100)
+
+	runner.simulate_action_pressed("primary_action")
+	await await_millis(200)
+	assert_int(meters[0]).is_equal(1)
+	assert_bool(player.hands.state.tool_busy).is_true()
+	assert_bool(hook.is_deployed()).is_false()
+
+	runner.simulate_action_pressed("primary_action")
+	await await_millis(4000)
+
+	assert_int(meters[1]).is_equal(1)
+	assert_int(hook.state).is_equal(FishingHook.State.FLOATING)
+	# O anzol está no mar, a boreste e longe do jogador.
+	assert_float(hook.global_position.x).is_greater(3.0)
+	assert_float(hook.global_position.y).is_between(-1.5, 0.5)
+	assert_array(hints).contains([WAITING_HINT])
+
+
+func test_cancelling_while_charging_frees_the_hands_and_closes_the_meter() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(NIGHT_SCENE)
+	var player: Player = runner.find_child("Player") as Player
+	var hud_events: HudEvents = (runner.find_child("FishingRod") as FishingRod).hud_events
+	var closed: Array[int] = [0]
+	hud_events.cast_meter_finished.connect(func() -> void: closed[0] += 1)
+	await await_millis(100)
+
+	runner.simulate_action_pressed("primary_action")
+	await await_millis(100)
+	runner.simulate_action_pressed("secondary_action")
+	await await_millis(100)
+
+	assert_bool(player.hands.state.tool_busy).is_false()
+	assert_int(closed[0]).is_equal(1)

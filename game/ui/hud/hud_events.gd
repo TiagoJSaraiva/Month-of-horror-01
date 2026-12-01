@@ -12,6 +12,9 @@ signal prompt_changed(text: String)
 ## Mensagem curta embaixo da tela. Com [param seconds] 0, fica até a próxima mensagem.
 signal hint_requested(text: String, seconds: float)
 signal bait_changed(bait_name: String)
+## O HUD desenha o medidor de força do lançamento lendo o modelo até receber cast_meter_finished.
+signal cast_meter_started(meter: CastMeter)
+signal cast_meter_finished
 ## O HUD desenha o minijogo lendo o modelo até receber minigame_finished.
 signal minigame_started(minigame: FishingMinigame)
 signal minigame_finished

@@ -40,7 +40,7 @@ test/scenes/        testes de cena (gdUnit4 scene runner)
 - `player/player.tscn` → `Player` (`CharacterBody3D`) → `Stance` (`PlayerStance`: corrida e agachar; ver `docs/sistemas/movimento.md`), `CeilingCheck`, `Health` (vida; ver `docs/sistemas/combate.md`) e `Head` (`MouseLook`, com o filho `ViewStabilizer`, que compensa parte do balanço do barco na câmera):
   - `Journal`, página com `Label3D`;
   - `Camera3D` → `Hands` (`%Hands`) → `CarriedItemModel`;
-  - `Camera3D` → `FishingRod` → `Model`, `Aim` (RayCast) e `Bobber` (`top_level`);
+  - `Camera3D` → `FishingRod` → `Model` (com a `Tip`, a ponta da vara), `FishingHook` (`RigidBody3D`, `top_level`) e `FishingLine` (`top_level`);
   - `Camera3D` → `Interactor` (RayCast de interação);
   - `Camera3D` → `Flashlight` (`flashlight/flashlight.tscn`), a lanterna da mão esquerda, com `Model`, `Beam` (`SpotLight3D`) e `LightStun` (`ShapeCast3D` que atordoa);
   - `Camera3D` → `Revolver` (`weapons/revolver.tscn`), a arma da mão direita, com `Aim` (RayCast), `Model` e `MuzzleFlash`.
@@ -81,7 +81,8 @@ _Nenhum._
 - `Fishman.removed` → `FishmanSpawner._on_fishman_removed` — libera a vaga do peixe-homem que fugiu ou morreu.
 - `Storm.started` e `Storm.ended` → `FlyerSpawner` — voadores só durante a tempestade. `Flyer.removed` → `FlyerSpawner._on_flyer_removed`.
 - `Hands.changed` → `FishingRod._on_hands_changed` e `Revolver._on_hands_changed` — cada ferramenta só aparece pronta na mão; a vara cancela a pesca e o revólver a recarga ao sair da mão.
-- `FishingAttempt.state_changed(state)` → `FishingRod._on_attempt_state_changed` — boia, mensagens, minijogo e peixe para as mãos.
+- `FishingAttempt.state_changed(state)` → `FishingRod._on_attempt_state_changed` — anzol, medidor, mensagens, minijogo e peixe para as mãos.
+- `FishingHook.landed(distance)` → `FishingRod._on_hook_landed` — começa a espera pela mordida. `FishingHook.hit_obstacle` e `lost` → `FishingRod._on_hook_lost` — o lançamento é cancelado.
 
 ### Canal `HudEvents` (`ui/hud/hud_events.tres`, decisão 0012)
 Só apresentação, do mundo para o `Hud`. Quem emite e o `Hud` recebem o `.tres` por `@export`.
@@ -89,6 +90,7 @@ Só apresentação, do mundo para o `Hud`. Quem emite e o `Hud` recebem o `.tres
 - `hold_progress_changed(ratio)` — progresso da ação que exige segurar E; 0 esconde a `HoldBar`.
 - `hint_requested(text, seconds)` — mensagem embaixo da tela; com `seconds` 0, fica até a próxima.
 - `bait_changed(bait_name)` — isca atual.
+- `cast_meter_started(meter)` e `cast_meter_finished` — o `CastMeterView` desenha o medidor de força do lançamento lendo o modelo enquanto ele dura.
 - `minigame_started(minigame)` e `minigame_finished` — o `FishingMinigameView` desenha o minijogo lendo o modelo enquanto ele dura.
 - `note_opened(text)` e `note_closed` — o `NotePanel` mostra o bilhete da mesa.
 - `health_changed(current, maximum)` e `player_damaged` — vida do jogador na barra `Health` e clarão do `DamageFlash`; emitidos pelo `Health` do jogador.
@@ -104,8 +106,8 @@ Só apresentação, do mundo para o `Hud`. Quem emite e o `Hud` recebem o `.tres
 | `crouch` | C ou Ctrl (tecla física) | Agacha, segurando |
 | `toggle_journal` | Tab | Abre e fecha o diário (tratada pelo `Hands`) |
 | `drop_item` | G | Larga o item carregado no convés |
-| `primary_action` | Botão esquerdo | Com a vara: lançar, fisgar e (segurando) puxar a linha. Com o revólver: atirar |
-| `secondary_action` | Botão direito | Recolher a linha ou desistir do peixe |
+| `primary_action` | Botão esquerdo | Com a vara: abrir o medidor, lançar (segundo clique), fisgar e (segurando) puxar a linha. Com o revólver: atirar |
+| `secondary_action` | Botão direito | Recolher a linha (inclusive no medidor) ou desistir do peixe |
 | `cycle_bait` | Q | Trocar a isca (com a linha fora d'água) |
 | `interact` | E | Interagir com o que está na mira; algumas ações exigem segurar |
 | `toggle_flashlight` | F (tecla física) | Liga e desliga a lanterna |

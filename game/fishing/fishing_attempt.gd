@@ -1,31 +1,45 @@
 class_name FishingAttempt
 extends RefCounted
-## Uma tentativa de pesca, do lançamento ao fim (regras puras): espera a mordida, dá uma
-## janela curta para fisgar e, fisgado o peixe, roda o minijogo.
+## Uma tentativa de pesca, do medidor de força ao fim (regras puras): o jogador trava a força do
+## lançamento, o anzol voa, a espera pela mordida depende da distância alcançada, há uma janela
+## curta para fisgar e, fisgado o peixe, roda o minijogo.
 
 signal state_changed(state: State)
 
-enum State { WAITING, BITING, REELING, CAUGHT, ESCAPED, CANCELLED }
+enum State { CHARGING, CASTING, WAITING, BITING, REELING, CAUGHT, ESCAPED, CANCELLED }
 
 ## Tempo para fisgar depois da mordida, em segundos.
 const HOOK_WINDOW_SECONDS: float = 1.2
 
-var state: State = State.WAITING
+var state: State = State.CHARGING
 var fish: FishData
+## Medidor de força; só existe para o HUD e para a vara enquanto a tentativa está em CHARGING.
+var cast_meter: CastMeter
+## Força travada no segundo clique, de 0 a 1.
+var cast_power: float = 0.0
 ## Existe só a partir da fisgada.
 var minigame: FishingMinigame
 
 var _fishing_power: float
 var _rng: RandomNumberGenerator
-var _time_left: float
+var _farthest_bite_multiplier: float
+var _time_left: float = 0.0
 
 
-## Cria a tentativa para o peixe da isca e sorteia a espera até a mordida.
-func _init(target_fish: FishData, fishing_power: float, rng: RandomNumberGenerator) -> void:
+## Cria a tentativa com o medidor em movimento. [param farthest_bite_multiplier] é o quanto a
+## espera pela mordida encurta no alcance máximo.
+func _init(
+	target_fish: FishData,
+	fishing_power: float,
+	rng: RandomNumberGenerator,
+	meter_speed: float,
+	farthest_bite_multiplier: float,
+) -> void:
 	fish = target_fish
 	_fishing_power = fishing_power
 	_rng = rng
-	_time_left = _rng.randf_range(fish.bite_delay_min, fish.bite_delay_max)
+	_farthest_bite_multiplier = farthest_bite_multiplier
+	cast_meter = CastMeter.new(meter_speed)
 
 
 ## A tentativa acabou: o peixe foi pescado, escapou ou o jogador desistiu.
@@ -33,9 +47,12 @@ func is_finished() -> bool:
 	return state in [State.CAUGHT, State.ESCAPED, State.CANCELLED]
 
 
-## Avança a tentativa. [param reeling] indica se o jogador segura o botão no minijogo.
+## Avança a tentativa: o medidor de força, a espera pela mordida, a janela de fisgada ou o
+## minijogo. [param reeling] indica se o jogador segura o botão no minijogo.
 func update(delta: float, reeling: bool) -> void:
 	match state:
+		State.CHARGING:
+			cast_meter.update(delta)
 		State.WAITING:
 			_time_left -= delta
 			if _time_left <= 0.0:
@@ -53,20 +70,37 @@ func update(delta: float, reeling: bool) -> void:
 				_set_state(State.ESCAPED)
 
 
-## Clique principal: fisga durante a mordida; antes da mordida, só recolhe a linha.
-func hook() -> void:
-	if state == State.BITING:
-		minigame = FishingMinigame.new(fish, _fishing_power, _rng)
-		_set_state(State.REELING)
-	elif state == State.WAITING:
-		_set_state(State.CANCELLED)
+## Clique principal: trava a força do lançamento; fisga durante a mordida; na espera, recolhe a
+## linha. Com o anzol no ar, não faz nada.
+func press() -> void:
+	match state:
+		State.CHARGING:
+			cast_power = cast_meter.lock()
+			_set_state(State.CASTING)
+		State.BITING:
+			minigame = FishingMinigame.new(fish, _fishing_power, _rng)
+			_set_state(State.REELING)
+		State.WAITING:
+			_set_state(State.CANCELLED)
+
+
+## O anzol pousou na água. [param distance_ratio], de 0 a 1, é a distância em relação ao alcance
+## máximo; quanto maior, menos o peixe demora a morder. Só vale com o anzol no ar.
+func land(distance_ratio: float) -> void:
+	if state != State.CASTING:
+		return
+	var base_delay: float = _rng.randf_range(fish.bite_delay_min, fish.bite_delay_max)
+	_time_left = (
+		base_delay * CastRules.bite_delay_multiplier(distance_ratio, _farthest_bite_multiplier)
+	)
+	_set_state(State.WAITING)
 
 
 ## Desistir: recolhe a linha. Durante a puxada, o peixe escapa.
 func cancel() -> void:
 	if state == State.REELING:
 		_set_state(State.ESCAPED)
-	elif state == State.WAITING or state == State.BITING:
+	elif state in [State.CHARGING, State.CASTING, State.WAITING, State.BITING]:
 		_set_state(State.CANCELLED)
 
 

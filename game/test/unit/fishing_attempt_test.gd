@@ -1,8 +1,11 @@
 extends GdUnitTestSuite
-## Tentativa de pesca: espera, mordida, fisgada, puxada e fim.
+## Tentativa de pesca: força do lançamento, espera, mordida, fisgada, puxada e fim.
 
 const STEP: float = 1.0 / 60.0
 const BITE_DELAY: float = 1.0
+const METER_SPEED: float = 2.0
+const FARTHEST_MULTIPLIER: float = 0.5
+const TOLERANCE: float = 0.01
 
 var _fish: FishData
 var _attempt: FishingAttempt
@@ -15,13 +18,49 @@ func before_test() -> void:
 	_fish.bite_delay_max = BITE_DELAY
 	_fish.swim_speed = 0.0
 	_fish.direction_changes_per_second = 0.0
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 5
-	_attempt = FishingAttempt.new(_fish, 1.0, rng)
+	_attempt = _new_attempt(_fish, 5)
 
 
-func test_bite_happens_after_the_species_delay() -> void:
+func test_starts_charging_with_the_meter_moving() -> void:
+	assert_int(_attempt.state).is_equal(FishingAttempt.State.CHARGING)
+
+	_run(0.25)
+
+	assert_float(_attempt.cast_meter.value).is_between(0.5 - TOLERANCE, 0.5 + TOLERANCE)
+
+
+func test_pressing_locks_the_power_and_starts_the_cast() -> void:
+	_run(0.25)
+
+	_attempt.press()
+
+	assert_int(_attempt.state).is_equal(FishingAttempt.State.CASTING)
+	assert_float(_attempt.cast_power).is_between(0.5 - TOLERANCE, 0.5 + TOLERANCE)
+
+
+func test_no_bite_while_the_hook_is_in_the_air() -> void:
+	_attempt.press()
+
+	_run(BITE_DELAY * 5.0)
+
+	assert_int(_attempt.state).is_equal(FishingAttempt.State.CASTING)
+
+
+func test_landing_starts_the_wait_and_the_bite_follows_the_species_delay() -> void:
+	_cast(0.0)
+
 	_run(BITE_DELAY - 0.1)
+	assert_int(_attempt.state).is_equal(FishingAttempt.State.WAITING)
+
+	_run(0.2)
+	assert_int(_attempt.state).is_equal(FishingAttempt.State.BITING)
+
+
+func test_a_far_cast_bites_sooner() -> void:
+	_cast(1.0)
+
+	# No alcance máximo a espera cai para metade (1 s × 0,5).
+	_run(BITE_DELAY * FARTHEST_MULTIPLIER - 0.1)
 	assert_int(_attempt.state).is_equal(FishingAttempt.State.WAITING)
 
 	_run(0.2)
@@ -32,9 +71,9 @@ func test_bite_delay_stays_inside_the_species_range() -> void:
 	_fish.bite_delay_min = 2.0
 	_fish.bite_delay_max = 5.0
 	for seed_value: int in 20:
-		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-		rng.seed = seed_value
-		var attempt: FishingAttempt = FishingAttempt.new(_fish, 1.0, rng)
+		var attempt: FishingAttempt = _new_attempt(_fish, seed_value)
+		attempt.press()
+		attempt.land(0.0)
 		var waited: float = 0.0
 		while attempt.state == FishingAttempt.State.WAITING and waited < 10.0:
 			attempt.update(STEP, false)
@@ -42,33 +81,54 @@ func test_bite_delay_stays_inside_the_species_range() -> void:
 		assert_float(waited).is_between(2.0 - STEP, 5.0 + STEP)
 
 
-func test_hooking_during_the_bite_starts_the_minigame() -> void:
-	_run(BITE_DELAY + 0.1)
+func test_landing_outside_the_cast_is_ignored() -> void:
+	_attempt.land(0.5)
 
-	_attempt.hook()
+	assert_int(_attempt.state).is_equal(FishingAttempt.State.CHARGING)
+
+
+func test_hooking_during_the_bite_starts_the_minigame() -> void:
+	_cast_and_wait_for_the_bite()
+
+	_attempt.press()
 
 	assert_int(_attempt.state).is_equal(FishingAttempt.State.REELING)
 	assert_object(_attempt.minigame).is_not_null()
 
 
 func test_missing_the_hook_window_lets_the_fish_escape() -> void:
-	_run(BITE_DELAY + 0.1)
+	_cast_and_wait_for_the_bite()
 
 	_run(FishingAttempt.HOOK_WINDOW_SECONDS + 0.1)
 
 	assert_int(_attempt.state).is_equal(FishingAttempt.State.ESCAPED)
 
 
-func test_hooking_too_early_just_reels_in() -> void:
-	_attempt.hook()
+func test_pressing_before_the_bite_just_reels_in() -> void:
+	_cast(0.0)
+
+	_attempt.press()
 
 	assert_int(_attempt.state).is_equal(FishingAttempt.State.CANCELLED)
 	assert_bool(_attempt.is_finished()).is_true()
 
 
+func test_cancelling_at_any_stage_before_the_fight_reels_in() -> void:
+	for stage: int in 3:
+		var attempt: FishingAttempt = _new_attempt(_fish, 5)
+		if stage >= 1:
+			attempt.press()
+		if stage >= 2:
+			attempt.land(0.0)
+
+		attempt.cancel()
+
+		assert_int(attempt.state).is_equal(FishingAttempt.State.CANCELLED)
+
+
 func test_cancelling_while_reeling_lets_the_fish_escape() -> void:
-	_run(BITE_DELAY + 0.1)
-	_attempt.hook()
+	_cast_and_wait_for_the_bite()
+	_attempt.press()
 
 	_attempt.cancel()
 
@@ -76,8 +136,8 @@ func test_cancelling_while_reeling_lets_the_fish_escape() -> void:
 
 
 func test_winning_the_minigame_catches_the_fish() -> void:
-	_run(BITE_DELAY + 0.1)
-	_attempt.hook()
+	_cast_and_wait_for_the_bite()
+	_attempt.press()
 	_attempt.minigame.fish_position = 0.1
 
 	_run(3.0)
@@ -89,13 +149,39 @@ func test_each_state_change_is_announced() -> void:
 	var states: Array[FishingAttempt.State] = []
 	_attempt.state_changed.connect(func(state: FishingAttempt.State) -> void: states.append(state))
 
-	_run(BITE_DELAY + 0.1)
-	_attempt.hook()
+	_cast_and_wait_for_the_bite()
+	_attempt.press()
 	_attempt.cancel()
 
-	assert_array(states).is_equal(
-		[FishingAttempt.State.BITING, FishingAttempt.State.REELING, FishingAttempt.State.ESCAPED]
+	(
+		assert_array(states)
+		. is_equal(
+			[
+				FishingAttempt.State.CASTING,
+				FishingAttempt.State.WAITING,
+				FishingAttempt.State.BITING,
+				FishingAttempt.State.REELING,
+				FishingAttempt.State.ESCAPED,
+			]
+		)
 	)
+
+
+func _new_attempt(fish: FishData, seed_value: int) -> FishingAttempt:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = seed_value
+	return FishingAttempt.new(fish, 1.0, rng, METER_SPEED, FARTHEST_MULTIPLIER)
+
+
+## Trava a força e pousa o anzol à distância pedida (de 0 a 1 do alcance).
+func _cast(distance_ratio: float) -> void:
+	_attempt.press()
+	_attempt.land(distance_ratio)
+
+
+func _cast_and_wait_for_the_bite() -> void:
+	_cast(0.0)
+	_run(BITE_DELAY + 0.1)
 
 
 func _run(seconds: float) -> void:
