@@ -5,7 +5,8 @@
 - Jogável hoje, com o barco e os personagens em greybox:
   - run de noites encadeadas, com bilhete na mesa e alfinete por resultado;
   - pedido crescente, pesca com isca, entrega no freezer;
-  - pulo (Espaço), corrida (Shift) e agachar (C ou Ctrl), com teto livre para levantar;
+  - movimento do Source com os valores do Half-Life 2 (decisão 0028): gravidade 15,24 m/s², pulo de 0,53 m, atrito e aceleração no grupo "Movimento (Source)" do `Player`; corrida (Shift) e agachar (C ou Ctrl), com teto livre para levantar e sem agachar no ar;
+  - volante na cabine: com o pedido completo, segurar E por 1,5 s encerra a noite como no amanhecer;
   - morte ao cair no mar (gatilho sob a superfície; a amurada hoje impede a queda);
   - pesca do lote V1 (decisões 0026 e 0027): medidor de força em dois cliques, anzol físico (arrasto do ar, empuxo e arrasto da água por fórmulas, sem alcance máximo), linha simulada, fisgada com puxadinha da vara e giro da câmera, e puxada com QTEs de roda por nível do peixe (os erros nunca podem passar os acertos, então errar o primeiro QTE perde o peixe); a espera pela mordida cai com a distância real onde o anzol pousa;
   - 3 vidas, passe livre secreto, tela de fim de run e nova run;
@@ -37,16 +38,17 @@
   - a GPU é uma Radeon integrada com 512 MB dedicados e driver de 2020 (`27.20.14016.13`).
   - Hipótese principal: disputa de recurso de vídeo entre editores D3D12 abertos ao mesmo tempo (The Beacon estava aberto desde 26/11). Teste: fechar os outros editores, reabrir só este e dar playtest; se falhar, abrir o The Beacon depois e ver se ele passa a falhar. Paliativos: desligar o embutimento (Editor Settings → Run → Window Placement → Game Embed Mode) e Single Window Mode; correção provável: atualizar o driver da AMD. Trocar para Compatibility resolveria, mas contradiz a decisão 0010.
 - Depois de resolver a pendência acima, avaliar a escala em pixels inteiros da baixa resolução: hoje o 3D tem sempre 324 linhas, e em 1080p cada pixel vira 3,33 px de largura desigual (o plano ficou na conversa de 2026-11-28: `LowResView` com `stretch = false`, `scale` no container e tamanho do `SubViewport` pela janela).
-- Afogamento só testado por teletransporte: a amurada de 1,1 m e o pulo de 0,8 m impedem de cair. A linha de 1 px pode piscar na baixa resolução (se incomodar, trocar por uma faixa fina), e a corda esticada cede uns 0,25 m em 5 m.
+- Afogamento só testado por teletransporte: a amurada de 1,1 m e o pulo de 0,53 m impedem de cair. A linha de 1 px pode piscar na baixa resolução (se incomodar, trocar por uma faixa fina), e a corda esticada cede uns 0,25 m em 5 m.
 - Dois pontos de código a decidir (achados na revisão dos `##`, nada mudou): `enemies/flyer/flyer.gd::_target_point` mira a cabeça do jogador quando a lâmpada alvo sumiu, então o mergulho não causa dano; e `ui/transition_overlay/transition_overlay.gd::_restart_tween` cancela o tween, o que pode deixar um `await` da `Run` parado (não verificado).
 - Teste intermitente: `test/scenes/card_selection_test.gd` (`test_choosing_a_card_equips_it_and_starts_the_first_night`) falhou uma vez na suíte completa e passou nas repetições, isolado e na suíte. Em 2026-11-27 o check completo também falhou uma vez (teste não identificado, a saída não foi guardada) e passou na repetição; da próxima, guardar o log. Investigar a dependência de tempo antes que ele reprove um pull request no CI.
 - **Jogar o lote V1** e ajustar o game feel (todos `@export` ou constantes): medidor (`meter_speed`), velocidade máxima do anzol (30 m/s, uns 37 m), `bite_half_distance` (30 m) e piso da espera (0,2), puxão da mordida (14 N), ritmo e zona dos QTEs (`FightRules`), roda no HUD (sem captura de tela), puxadinha e giro da câmera. A entrada do anzol na água usa a densidade real, então ele perde a velocidade em poucos centímetros; se parecer seco, discutir um coeficiente ajustado.
-- Relato do desenvolvedor, não reproduzido: com a água, às vezes não dava para lançar mesmo olhando para o mar. Uma sonda lançou 21 vezes do convés (força mínima a máxima, olhando para cima, para frente e para baixo) e todos pousaram no mar. Se voltar a acontecer, anotar força do medidor, direção do olhar e mensagem.
+- **Próximo: lançamento mais forte.** O desenvolvedor jogou e, mesmo com o lançamento máximo, o anzol às vezes cai no barco. Decisão dele: subir consideravelmente a força mínima (`min_cast_speed`, hoje 6 m/s) e a força em geral (máxima de 30 m/s). Diagnóstico de 2026-12-01 (sonda de 216 lançamentos): não falha quando o arco alcança o mar; falha quando o arco fixo de 30° bate no convés, por exemplo olhando o mar pela porta ou janela da cabine e pelo corredor lateral rumo à proa. Conferir também se a mensagem "Cast over the water." deve dizer que o anzol caiu no convés.
 - Jogar o MVP inteiro de ponta a ponta e decidir com o desenvolvedor o que vem depois: refinar valores, ou começar o que ficou fora do MVP (assets no lugar da greybox, áudio, gaivotas no amanhecer; ver `docs/escopo-mvp.md`).
 - As decisões 0011 e 0014 ainda citam o M9 como o marco dos assets. Se os assets ficarem para depois do MVP, registrar uma nova decisão que atualize esse prazo.
 - Ao trocar o barco por asset: refazer a área seca da chuva (`night/rain_drop.gdshader`) e conferir a malha de navegação (decisão 0014).
 
 ## Para validar jogando
+- Movimento do Source (2026-12-01): a parada de ~0,33 s ao soltar as teclas (`friction` 8 dá ~0,2 s), a troca de direção, o pulo mais curto e o Ctrl no ar; a linha saindo da ponta da vara ao girar a câmera; tamanho e posição do volante na cabine (sem captura de tela).
 - Input real através do `SubViewport`: mouse, E (inclusive segurado), Q, G, Tab, F, 1, 2 e R. As capturas de tela acionaram as ações pelo código.
 - Tempestade:
   - para forçar: `first_night` = 1 e `chance` = 1 em `night/storm_settings.tres`; para começar cedo, também `start_window_min` e `start_window_max` = 0;
