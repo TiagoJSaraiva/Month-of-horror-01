@@ -31,6 +31,7 @@ Procedimentos detalhados em `.agents/fluxos/` (também expostos como comandos no
 | `configurar.md` | Uma vez por máquina: pré-requisitos, `.env` e papel (dono ou colaborador) |
 | `colaborar.md` | Colaborador: nova contribuição (branch com missão a partir do repositório original) |
 | `integrar.md` | Dono: integrar um pull request ou branch na `main` |
+| `build.md` | Dono: exportar e empacotar os builds de Windows, Linux e macOS (`node scripts/build.mjs`) |
 
 Regras gerais:
 - Tarefa não trivial: **plano primeiro, código só após aprovação**.
