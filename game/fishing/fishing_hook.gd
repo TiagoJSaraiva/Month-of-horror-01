@@ -52,6 +52,10 @@ var _biting: bool = false
 var _flight_time: float = 0.0
 var _rest_time: float = 0.0
 var _target_line_length: float = UNLIMITED_LINE
+## Lançamento pedido e ainda não aplicado ao corpo (ver _integrate_forces).
+var _launch_pending: bool = false
+var _launch_from: Vector3 = Vector3.ZERO
+var _launch_velocity: Vector3 = Vector3.ZERO
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 @onready var _shape: CollisionShape3D = $CollisionShape3D
@@ -63,10 +67,13 @@ func _ready() -> void:
 
 
 ## Procura a água, pousa o anzol que a alcançou, aplica arrasto, empuxo e limite da linha e, no
-## voo, dá o lançamento por perdido se o anzol assentou no barco ou voou demais.
+## voo, dá o lançamento por perdido se o anzol assentou no barco ou voou demais. Com o lançamento
+## ainda não aplicado ao corpo, não faz nada: o corpo ainda está onde foi guardado.
 func _physics_process(delta: float) -> void:
-	if state == State.STOWED:
+	if state == State.STOWED or _launch_pending:
 		return
+	if not visible:
+		show()
 	var immersion: float = _immersion()
 	if state == State.FLYING:
 		if immersion > 0.0:
@@ -91,12 +98,27 @@ func _physics_process(delta: float) -> void:
 	apply_central_force(accel * mass)
 
 
-## Diz se o anzol está fora da vara (voando ou na água).
+## Aplica o lançamento pedido no passo de física: põe o corpo em _launch_from com
+## _launch_velocity.
+func _integrate_forces(body_state: PhysicsDirectBodyState3D) -> void:
+	if not _launch_pending:
+		return
+	# Mover o nó (global_position) não basta: o motor às vezes sincronizava a posição antiga de
+	# volta antes de receber a nova, e o anzol saía de onde tinha sido guardado, com a velocidade
+	# nova. Aqui, dentro do passo, a posição vale sempre.
+	body_state.transform = Transform3D(Basis.IDENTITY, _launch_from)
+	body_state.linear_velocity = _launch_velocity
+	body_state.angular_velocity = Vector3.ZERO
+	_launch_pending = false
+
+
+## Diz se o anzol está fora da vara (voando ou na água), já no ponto de onde foi lançado.
 func is_deployed() -> bool:
-	return state != State.STOWED
+	return state != State.STOWED and not _launch_pending
 
 
-## Joga o anzol de [param from] com [param velocity]; a linha começa sem limite.
+## Joga o anzol de [param from] com [param velocity]; a linha começa sem limite. O corpo só é
+## movido no próximo passo de física, e até lá o anzol fica invisível e is_deployed() é falso.
 func launch(from: Vector3, velocity: Vector3) -> void:
 	state = State.FLYING
 	_biting = false
@@ -108,16 +130,16 @@ func launch(from: Vector3, velocity: Vector3) -> void:
 	# Adiado como o stow(): chamadas adiadas rodam na ordem, então o último pedido vale.
 	_shape.set_deferred("disabled", false)
 	freeze = false
-	global_position = from
-	linear_velocity = velocity
-	angular_velocity = Vector3.ZERO
-	show()
+	_launch_from = from
+	_launch_velocity = velocity
+	_launch_pending = true
 
 
-## Recolhe o anzol para a vara: some e para.
+## Recolhe o anzol para a vara: some, para e descarta o lançamento ainda não aplicado.
 func stow() -> void:
 	state = State.STOWED
 	_biting = false
+	_launch_pending = false
 	freeze = true
 	_shape.set_deferred("disabled", true)
 	hide()

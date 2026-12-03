@@ -53,6 +53,41 @@ func test_two_clicks_cast_the_hook_into_the_sea() -> void:
 	assert_float(last.distance_to(hook.global_position)).is_less(0.3)
 
 
+func test_every_cast_leaves_from_the_rod_tip_even_after_the_hook_was_stowed_far_away() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(NIGHT_SCENE)
+	var player: Player = runner.find_child("Player") as Player
+	var camera: Camera3D = runner.find_child("Camera3D") as Camera3D
+	var hook: FishingHook = runner.find_child("FishingHook") as FishingHook
+	var tip: Node3D = runner.find_child("Tip") as Node3D
+	player.global_position = PLAYER_ON_DECK
+	await await_millis(100)
+	camera.look_at(SEA_LOOK_POINT)
+	await await_millis(100)
+
+	# Tempos diferentes entre os cliques, porque a falha dependia de quando o input chegava em
+	# relação ao passo de física.
+	var gaps_ms: Array[int] = [30, 120, 260, 410, 560, 700]
+	var starts: Array[float] = []
+	for gap_ms: int in gaps_ms:
+		runner.simulate_action_pressed("primary_action")
+		await await_millis(gap_ms)
+		runner.simulate_action_pressed("primary_action")
+		for _frame: int in 120:
+			await get_tree().physics_frame
+			if hook.is_deployed():
+				break
+		await get_tree().physics_frame
+		starts.append(hook.global_position.distance_to(tip.global_position))
+		# Deixa voar uns metros e recolhe: o próximo lançamento parte com o anzol guardado longe.
+		await await_millis(500)
+		runner.simulate_action_pressed("secondary_action")
+		await await_millis(100)
+
+	# Um quadro de voo a 40 m/s anda menos de 0,7 m.
+	for start: float in starts:
+		assert_float(start).is_less(1.5)
+
+
 func test_cancelling_while_charging_frees_the_hands_and_closes_the_meter() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(NIGHT_SCENE)
 	var player: Player = runner.find_child("Player") as Player
