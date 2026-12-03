@@ -8,7 +8,7 @@ Lançar o anzol com um medidor de força, esperar a mordida, fisgar e vencer a p
 - `fish/bait_data.gd` + `fish/data/{worm,squid}.tres`: `BaitData`, isca que atrai uma espécie. Worm atrai Mackerel e Squid atrai Swordfish.
 - `fishing/fishing_attempt.gd`: `FishingAttempt` (`RefCounted`), uma tentativa do medidor de força ao fim.
 - `fishing/cast_meter.gd`: `CastMeter` (`RefCounted`), o medidor de força que sobe e desce até ser travado.
-- `fishing/cast_rules.gd`: `CastRules`, regras puras do lançamento: velocidade do anzol pela força e multiplicador da espera pela distância em que o anzol cai na água.
+- `fishing/cast_rules.gd`: `CastRules`, regras puras do lançamento: velocidade do anzol pela força, ponto de saída (antes de uma parede entre o olho e a ponta da vara) e multiplicador da espera pela distância em que o anzol cai na água.
 - `fishing/fishing_hook.tscn` / `fishing_hook.gd`: `FishingHook` (`RigidBody3D`, `top_level`, filho da vara), anzol com boia. Voa com a gravidade do motor e o arrasto do ar, entra na água com empuxo e arrasto da água e é preso à vara pela linha.
 - `fishing/hook_rules.gd`: `HookRules`, a física pura do anzol: arrasto do ar, empuxo e arrasto da água (fórmulas), assentamento e limite da linha.
 - `fishing/fishing_line.gd`: `FishingLine`, a linha visível, uma polilinha desenhada a partir da corda simulada.
@@ -27,6 +27,7 @@ Lançar o anzol com um medidor de força, esperar a mordida, fisgar e vencer a p
 
 ## Regras
 - Lançar exige a vara pronta na mão (ver `docs/sistemas/maos.md`). Primeiro clique: abre o medidor (`CHARGING`), que sobe e desce a 1,6 trilho/s. Segundo clique: trava a força e lança o anzol (`CASTING`) para onde a câmera olha, no ângulo fixo de 30° acima da horizontal; olhar para cima ou para baixo não muda o arco, só a força (de 20 a 40 m/s). Não há alcance máximo: a distância vem da física (a 30°, 20 m/s dão uns 23 m e 40 m/s, uns 46 m com o arrasto do ar).
+- O anzol sai da ponta da vara (`Tip`). A vara fica presa à câmera e não colide, então pode atravessar uma parede ou a amurada: se há obstáculo (camada `world`) no caminho do olho até a ponta, o anzol sai 0,1 m antes dele.
 - O anzol é um corpo físico: pode ser lançado para qualquer lado, para cima, para o horizonte ou para baixo. Bater no barco (parede da cabine, amurada) não cancela nada; ele só quica e segue caindo. A tentativa é cancelada só se o anzol **assentar no barco** (em contato com ele e parado, abaixo de 0,5 m/s, por 0,6 s) sem ter achado o mar, com "The hook landed on the boat.", ou se não pousa em 10 s, com "Cast over the water.".
 - Ao tocar a água, a distância horizontal até o jogador encurta a espera pela mordida: o multiplicador é 1 / (1 + d / 30 m), com piso de 0,2 (a 30 m a espera cai à metade). Só conta onde o anzol cai, não a força do medidor.
 - Com a tentativa em andamento (medidor, voo, linha na água ou puxada), `tool_busy` fica ligado: não dá para abrir o diário nem pegar coisas.

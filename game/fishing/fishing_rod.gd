@@ -13,6 +13,9 @@ const KICK_OUT_SECONDS: float = 0.08
 const KICK_BACK_SECONDS: float = 0.3
 ## Comprimento da linha, em metros, a que o anzol chega com a puxada completa.
 const REEL_END_LENGTH: float = 2.5
+## Distância, em metros, que o anzol guarda de uma parede entre o olho e a ponta da vara; maior
+## que o raio de colisão dele (0,06 m).
+const RELEASE_MARGIN: float = 0.1
 
 @export var hands: Hands
 @export var hud_events: HudEvents
@@ -114,13 +117,28 @@ func _current_bait() -> BaitData:
 	return baits[_bait_index]
 
 
-## Joga o anzol para onde a câmera olha, com a velocidade que a força travada dá.
+## Joga o anzol para onde a câmera olha, com a velocidade que a força travada dá. Ele sai da
+## ponta da vara, ou de antes da parede que estiver entre o olho e ela.
 func _launch_hook() -> void:
 	var facing: Vector3 = -global_basis.z
 	var velocity: Vector3 = CastRules.launch_velocity(
 		facing, _attempt.cast_power, min_cast_speed, max_cast_speed, cast_angle_degrees
 	)
-	_hook.launch(_tip.global_position, velocity)
+	_hook.launch(_release_point(), velocity)
+
+
+## Ponto de onde o anzol sai: a ponta da vara, recuada se ela atravessou uma parede ou a amurada
+## (a vara fica presa à câmera e não colide com nada).
+func _release_point() -> Vector3:
+	# A vara é filha da câmera sem deslocamento, então a origem dela é o olho do jogador.
+	var eye: Vector3 = global_position
+	var tip: Vector3 = _tip.global_position
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		eye, tip, PhysicsLayers.WORLD
+	)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	var hit_position: Vector3 = hit["position"] if not hit.is_empty() else tip
+	return CastRules.release_point(eye, tip, not hit.is_empty(), hit_position, RELEASE_MARGIN)
 
 
 ## Fecha o medidor no HUD, se ele está aberto.

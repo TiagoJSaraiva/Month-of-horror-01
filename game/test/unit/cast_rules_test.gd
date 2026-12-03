@@ -73,3 +73,29 @@ func test_bite_delay_never_goes_below_the_minimum() -> void:
 
 func test_negative_distance_counts_as_zero() -> void:
 	assert_float(CastRules.bite_delay_multiplier(-8.0, 30.0, 0.2)).is_equal(1.0)
+
+
+func test_release_point_is_the_rod_tip_when_nothing_is_in_the_way() -> void:
+	var tip: Vector3 = Vector3(0.0, 0.0, -1.0)
+
+	assert_vector(CastRules.release_point(Vector3.ZERO, tip, false, Vector3.ZERO, 0.1)).is_equal(
+		tip
+	)
+
+
+func test_release_point_stays_before_a_wall_between_the_eye_and_the_tip() -> void:
+	var tip: Vector3 = Vector3(0.0, 0.0, -1.0)
+	var wall: Vector3 = Vector3(0.0, 0.0, -0.5)
+
+	var point: Vector3 = CastRules.release_point(Vector3.ZERO, tip, true, wall, 0.1)
+
+	assert_vector(point).is_equal_approx(Vector3(0.0, 0.0, -0.4), Vector3.ONE * TOLERANCE)
+
+
+func test_release_point_never_goes_behind_the_eye() -> void:
+	var tip: Vector3 = Vector3(0.0, 0.0, -1.0)
+	var wall: Vector3 = Vector3(0.0, 0.0, -0.05)
+
+	var point: Vector3 = CastRules.release_point(Vector3.ZERO, tip, true, wall, 0.1)
+
+	assert_vector(point).is_equal(Vector3.ZERO)

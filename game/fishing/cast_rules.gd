@@ -23,6 +23,19 @@ static func launch_velocity(
 	return direction * launch_speed(power, min_speed, max_speed)
 
 
+## Ponto de onde o anzol sai. Sem obstáculo entre o olho e a ponta da vara ([param blocked]
+## falso), é [param tip]; com ele, recua para [param margin] metros antes do ponto [param hit] em
+## que o caminho do olho à ponta bate, para o anzol nunca nascer dentro de uma parede ou do outro
+## lado dela. Nunca fica atrás do olho.
+static func release_point(
+	eye: Vector3, tip: Vector3, blocked: bool, hit: Vector3, margin: float
+) -> Vector3:
+	if not blocked or eye.is_equal_approx(tip):
+		return tip
+	var direction: Vector3 = eye.direction_to(tip)
+	return eye + direction * maxf(eye.distance_to(hit) - margin, 0.0)
+
+
 ## Multiplicador da espera pela mordida, 1 / (1 + d / d½): 1 com o anzol aos pés e metade na
 ## distância [param half_distance]. Não há alcance máximo; quanto mais longe a água onde o anzol
 ## cai, mais rápido o peixe morde, até o piso [param minimum] (a mordida nunca é instantânea).
