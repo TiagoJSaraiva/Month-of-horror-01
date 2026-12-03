@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
-## Comportamento principal do lançamento: o primeiro clique abre o medidor, o segundo lança o anzol,
-## que voa sobre a amurada, pousa no mar e fica esperando a mordida.
+## Comportamento principal do lançamento: o primeiro clique ergue a vara e abre o medidor, o segundo
+## golpeia com ela, e o anzol sai da ponta quando ela para, voa sobre a amurada, pousa no mar e fica
+## esperando a mordida.
 
 const NIGHT_SCENE: String = "res://night/night.tscn"
 const PLAYER_ON_DECK: Vector3 = Vector3(0.0, 1.0, 1.0)
@@ -86,6 +87,40 @@ func test_every_cast_leaves_from_the_rod_tip_even_after_the_hook_was_stowed_far_
 	# Um quadro de voo a 40 m/s anda menos de 0,7 m.
 	for start: float in starts:
 		assert_float(start).is_less(1.5)
+
+
+func test_the_rod_rises_while_charging_and_the_hook_leaves_only_when_the_swing_ends() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(NIGHT_SCENE)
+	var player: Player = runner.find_child("Player") as Player
+	var camera: Camera3D = runner.find_child("Camera3D") as Camera3D
+	var hook: FishingHook = runner.find_child("FishingHook") as FishingHook
+	var grip: Node3D = runner.find_child("Grip") as Node3D
+	var swing: RodSwing = runner.find_child("RodSwing") as RodSwing
+	var hud_events: HudEvents = (runner.find_child("FishingRod") as FishingRod).hud_events
+	var closed: Array[int] = [0]
+	hud_events.cast_meter_finished.connect(func() -> void: closed[0] += 1)
+	var rest: float = grip.rotation.x
+	player.global_position = PLAYER_ON_DECK
+	await await_millis(100)
+	camera.look_at(SEA_LOOK_POINT)
+	await await_millis(100)
+
+	runner.simulate_action_pressed("primary_action")
+	await await_millis(400)
+	# Com o medidor aberto, a vara está erguida para trás.
+	assert_float(rad_to_deg(grip.rotation.x - rest)).is_between(
+		swing.raise_degrees - 5.0, swing.raise_degrees + 5.0
+	)
+
+	runner.simulate_action_pressed("primary_action")
+	await await_millis(60)
+	# O segundo clique já travou a força (o medidor fechou), mas a vara ainda está no golpe.
+	assert_int(closed[0]).is_equal(1)
+	assert_bool(hook.is_deployed()).is_false()
+
+	await await_millis(int(swing.swing_seconds * 1000.0) + 200)
+	assert_bool(hook.is_deployed()).is_true()
+	assert_float(grip.rotation.x).is_between(rest - 0.01, rest + 0.01)
 
 
 func test_cancelling_while_charging_frees_the_hands_and_closes_the_meter() -> void:

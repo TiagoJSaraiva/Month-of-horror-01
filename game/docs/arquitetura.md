@@ -40,7 +40,7 @@ test/scenes/        testes de cena (gdUnit4 scene runner)
 - `player/player.tscn` → `Player` (`CharacterBody3D`) → `Stance` (`PlayerStance`: corrida e agachar; ver `docs/sistemas/movimento.md`), `CeilingCheck`, `Health` (vida; ver `docs/sistemas/combate.md`) e `Head` (`MouseLook`, com o filho `ViewStabilizer`, que compensa parte do balanço do barco na câmera):
   - `Journal`, página com `Label3D`;
   - `Camera3D` → `Hands` (`%Hands`) → `CarriedItemModel`;
-  - `Camera3D` → `FishingRod` → `Model` (com a `Tip`, a ponta da vara), `FishingHook` (`RigidBody3D`, `top_level`) e `FishingLine` (`top_level`);
+  - `Camera3D` → `FishingRod` → `Grip` (pivô na empunhadura) → `Model` (com a `Tip`, a ponta da vara), `RodSwing` (o gesto da vara no lançamento), `FishingHook` (`RigidBody3D`, `top_level`) e `FishingLine` (`top_level`);
   - `Camera3D` → `Interactor` (RayCast de interação);
   - `Camera3D` → `Flashlight` (`flashlight/flashlight.tscn`), a lanterna da mão esquerda, com `Model`, `Beam` (`SpotLight3D`) e `LightStun` (`ShapeCast3D` que atordoa);
   - `Camera3D` → `Revolver` (`weapons/revolver.tscn`), a arma da mão direita, com `Aim` (RayCast), `Model` e `MuzzleFlash`.

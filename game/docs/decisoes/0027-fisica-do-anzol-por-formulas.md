@@ -1,7 +1,7 @@
 # 0027 — Física do anzol por fórmulas, sem alcance máximo
 
 - **Data**: 2026-12
-- **Status**: aceita; substitui, na decisão 0026, a física do anzol na água (mola e arrasto linear), o alcance máximo do lançamento e o cancelamento ao primeiro toque no barco
+- **Status**: aceita; a faixa de velocidade do lançamento foi substituída pela decisão 0029; substitui, na decisão 0026, a física do anzol na água (mola e arrasto linear), o alcance máximo do lançamento e o cancelamento ao primeiro toque no barco
 
 ## Contexto
 O anzol da decisão 0026 usava uma mola e um arrasto linear na água, um alcance máximo de 32 m (que dava a razão da espera pela mordida) e cancelava o lançamento ao primeiro toque em qualquer coisa do barco. O jogador pediu que o anzol possa ser lançado para qualquer lado, que a distância seja só onde ele cai na água (a força do medidor não conta), que não haja limite de alcance e que o comportamento use fórmulas de verdade.

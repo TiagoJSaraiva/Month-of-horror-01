@@ -1,7 +1,8 @@
 class_name FishingRod
 extends Node3D
-## Vara de pesca na mão direita: o primeiro clique abre o medidor de força, o segundo lança o anzol
-## físico, e a vara troca de isca e conduz a tentativa, da mordida à puxada com QTEs.
+## Vara de pesca na mão direita: o primeiro clique ergue a vara e abre o medidor de força, o segundo
+## golpeia com ela e, quando ela para à frente, solta o anzol físico. A vara troca de isca e conduz
+## a tentativa, da mordida à puxada com QTEs.
 ## As regras ficam em FishingAttempt; aqui entram só o input, o visual e as mensagens.
 
 ## A vara pede que a câmera olhe para [param point] (o anzol, na fisgada).
@@ -30,8 +31,9 @@ const RELEASE_MARGIN: float = 0.1
 ## Velocidade do medidor de força, em trilhos por segundo.
 @export var meter_speed: float = 1.6
 ## Velocidade do anzol com a força mínima e a máxima, em m/s. O alcance não tem limite: ele sai
-## da velocidade, do arrasto do ar e da gravidade (20 m/s a 30° dá uns 23 m e 40 m/s, uns 46 m).
-@export var min_cast_speed: float = 20.0
+## da velocidade, do arrasto do ar e da gravidade (a 30°, 6 m/s dão uns 6 m, 20 m/s uns 25 m e
+## 40 m/s uns 47 m, contados do jogador).
+@export var min_cast_speed: float = 6.0
 @export var max_cast_speed: float = 40.0
 ## Ângulo, acima da horizontal, em que o anzol sai.
 @export var cast_angle_degrees: float = 30.0
@@ -48,13 +50,14 @@ var _meter_open: bool = false
 var _fight_start_length: float = 0.0
 var _kick_tween: Tween
 
-@onready var _model: Node3D = $Model
-@onready var _tip: Marker3D = $Model/Tip
+@onready var _model: Node3D = $Grip/Model
+@onready var _tip: Marker3D = $Grip/Model/Tip
 @onready var _hook: FishingHook = $FishingHook
+@onready var _swing: RodSwing = $RodSwing
 
 
-## Conecta o anzol e hands.changed e mostra a isca inicial no HUD. Sem Hands, HudEvents ou iscas,
-## registra um aviso no console e a vara não funciona.
+## Conecta o anzol, o gesto da vara e hands.changed e mostra a isca inicial no HUD. Sem Hands,
+## HudEvents ou iscas, registra um aviso no console e a vara não funciona.
 func _ready() -> void:
 	_rng.randomize()
 	if hands == null or hud_events == null or baits.is_empty():
@@ -63,6 +66,7 @@ func _ready() -> void:
 	_hook.landed.connect(_on_hook_landed)
 	_hook.landed_on_boat.connect(_on_hook_landed_on_boat)
 	_hook.lost.connect(_on_hook_lost)
+	_swing.released.connect(_on_swing_released)
 	hands.changed.connect(_on_hands_changed)
 	_on_hands_changed()
 	hud_events.bait_changed.emit(_current_bait().display_name)
@@ -95,7 +99,7 @@ func _process(delta: float) -> void:
 		_attempt.update(delta)
 
 
-## Cria a tentativa, ocupa as mãos e abre o medidor de força no HUD.
+## Cria a tentativa, ocupa as mãos, ergue a vara e abre o medidor de força no HUD.
 func _start_attempt() -> void:
 	_attempt = FishingAttempt.new(
 		_current_bait().fish,
@@ -107,6 +111,7 @@ func _start_attempt() -> void:
 	)
 	_attempt.state_changed.connect(_on_attempt_state_changed)
 	hands.state.tool_busy = true
+	_swing.raise()
 	_meter_open = true
 	hud_events.cast_meter_started.emit(_attempt.cast_meter)
 	hud_events.hint_requested.emit("Click again to cast.", 0.0)
@@ -148,15 +153,15 @@ func _close_meter() -> void:
 		hud_events.cast_meter_finished.emit()
 
 
-## Reage a cada estado da tentativa: ao travar a força, lança o anzol; na mordida, afunda a boia e
-## pede a fisgada; na puxada, dá a puxadinha, vira a câmera para o anzol e abre o HUD dela; nos
-## estados finais, encerra via _finish.
+## Reage a cada estado da tentativa: ao travar a força, golpeia com a vara (o anzol sai no fim do
+## golpe, em _on_swing_released); na mordida, afunda a boia e pede a fisgada; na puxada, dá a
+## puxadinha, vira a câmera para o anzol e abre o HUD dela; nos estados finais, encerra via _finish.
 func _on_attempt_state_changed(state: FishingAttempt.State) -> void:
 	match state:
 		FishingAttempt.State.CASTING:
 			_close_meter()
 			hud_events.hint_requested.emit("", 0.0)
-			_launch_hook()
+			_swing.swing()
 		FishingAttempt.State.WAITING:
 			hud_events.hint_requested.emit("Waiting for a bite...", 0.0)
 		FishingAttempt.State.BITING:
@@ -200,6 +205,12 @@ func _on_fight_check_finished(_hit: bool) -> void:
 	_hook.reel_to(lerpf(_fight_start_length, REEL_END_LENGTH, _attempt.fight.progress()))
 
 
+## A vara parou à frente no fim do golpe: solta o anzol, se a tentativa ainda espera por ele.
+func _on_swing_released() -> void:
+	if _attempt != null and _attempt.state == FishingAttempt.State.CASTING:
+		_launch_hook()
+
+
 ## O anzol tocou a água em [param position]: repassa à tentativa a distância horizontal até o
 ## jogador (a vara está na câmera, sobre o corpo), e ela começa a esperar a mordida.
 func _on_hook_landed(position: Vector3) -> void:
@@ -226,8 +237,9 @@ func _cancel_cast(message: String) -> void:
 	hud_events.hint_requested.emit(message, result_hint_seconds)
 
 
-## Encerra a tentativa: recolhe o anzol, fecha o medidor e o HUD da puxada (se estavam abertos),
-## libera as mãos, mostra a mensagem e, se pescado, entrega o peixe, às vezes em dobro.
+## Encerra a tentativa: recolhe o anzol, põe a vara em repouso, fecha o medidor e o HUD da puxada
+## (se estavam abertos), libera as mãos, mostra a mensagem e, se pescado, entrega o peixe, às vezes
+## em dobro.
 func _finish(message: String) -> void:
 	var caught_fish: FishData = (
 		_attempt.fish if _attempt.state == FishingAttempt.State.CAUGHT else null
@@ -237,6 +249,7 @@ func _finish(message: String) -> void:
 	_close_meter()
 	_attempt = null
 	_hook.stow()
+	_swing.reset()
 	hands.state.tool_busy = false
 	hud_events.hint_requested.emit(message, result_hint_seconds)
 	# O peixe vai para as mãos só depois de a vara liberar as mãos.
