@@ -20,8 +20,8 @@ MetaProgress="*res://autoload/meta_progress.gd"
 
 [debug]
 
-gdscript/warnings/inferred_declaration=2
 gdscript/warnings/untyped_declaration=2
+gdscript/warnings/inferred_declaration=2
 
 [display]
 
@@ -146,7 +146,7 @@ pause={
 3d/physics_engine="Jolt Physics"
 
 [rendering]
-textures/vram_compression/import_etc2_astc=true
 
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
