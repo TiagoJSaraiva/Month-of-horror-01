@@ -1,7 +1,7 @@
 [gd_scene format=4 uid="uid://beqosahnk3knq"]
 
 [ext_resource type="Material" uid="uid://bfx3sglskj44e" path="res://assets/materials/black_metal.tres" id="1_1ayns"]
-[ext_resource type="PackedScene" uid="uid://ba75qmlnnfjbu" path="res://lighting/spotlite.tscn" id="2_milhn"]
+[ext_resource type="PackedScene" uid="uid://ba75qmlnnfjbu" path="res://lighting/spotlight.tscn" id="2_milhn"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ctc36"]
 
@@ -1024,155 +1024,155 @@ blend_mode = 3
 
 [node name="boat_base" type="Node3D" unique_id=1352385979]
 
-[node name="boat structure" type="MeshInstance3D" parent="." unique_id=129341877]
+[node name="BoatStructure" type="MeshInstance3D" parent="." unique_id=129341877]
 mesh = SubResource("ArrayMesh_h0vwq")
 
-[node name="alavanca-velocidade" type="MeshInstance3D" parent="boat structure" unique_id=985800478]
+[node name="ThrottleLever" type="MeshInstance3D" parent="BoatStructure" unique_id=985800478]
 transform = Transform3D(0.9799226, -0.1993784, 0, 0.1993784, 0.9799226, 0, 0, 0, 1, 10.998384, 5.4123144, 0.76735216)
 mesh = SubResource("ArrayMesh_milhn")
 surface_material_override/0 = ExtResource("1_1ayns")
 
-[node name="stairs" type="MeshInstance3D" parent="boat structure" unique_id=887121546]
+[node name="stairs" type="MeshInstance3D" parent="BoatStructure" unique_id=887121546]
 mesh = SubResource("ArrayMesh_5y1vh")
 surface_material_override/0 = ExtResource("1_1ayns")
 
-[node name="timao" type="MeshInstance3D" parent="boat structure" unique_id=1208686527]
+[node name="HelmWheel" type="MeshInstance3D" parent="BoatStructure" unique_id=1208686527]
 transform = Transform3D(0, -0.0671258, 0, 0.0671258, 0, 0, 0, 0, -0.0671258, 10.852716, 5.9472747, -0.010844797)
 mesh = SubResource("ArrayMesh_g6og4")
 surface_material_override/0 = ExtResource("1_1ayns")
 
-[node name="bathroomDoor" type="MeshInstance3D" parent="boat structure" unique_id=1868630526]
+[node name="bathroomDoor" type="MeshInstance3D" parent="BoatStructure" unique_id=1868630526]
 transform = Transform3D(0.5877124, 0.012714765, -0.80897, 0, 0.9998765, 0.015715286, 0.8090699, -0.0092360675, 0.5876398, 7.5237737, 3.7292309, 2.4715478)
 mesh = SubResource("ArrayMesh_64eb6")
 
-[node name="BatteryA" type="MeshInstance3D" parent="boat structure" unique_id=329556696]
+[node name="BatteryA" type="MeshInstance3D" parent="BoatStructure" unique_id=329556696]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.858112, 2.4107904, -1.6557117)
 mesh = SubResource("ArrayMesh_b0diw")
 
-[node name="BatteryB" type="MeshInstance3D" parent="boat structure" unique_id=1198649158]
+[node name="BatteryB" type="MeshInstance3D" parent="BoatStructure" unique_id=1198649158]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.643501, 2.4107904, -1.6380718)
 mesh = SubResource("ArrayMesh_8d0jt")
 
-[node name="CraneBase" type="MeshInstance3D" parent="boat structure" unique_id=850230443]
+[node name="CraneBase" type="MeshInstance3D" parent="BoatStructure" unique_id=850230443]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2846384, 2.6333995, 0.042276144)
 mesh = SubResource("ArrayMesh_qkmxy")
 
-[node name="CraneBase_spin" type="MeshInstance3D" parent="boat structure/CraneBase" unique_id=1627261266]
+[node name="CraneBase_spin" type="MeshInstance3D" parent="BoatStructure/CraneBase" unique_id=1627261266]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.16835022, 0.32626295, 0)
 mesh = SubResource("ArrayMesh_2ub4k")
 surface_material_override/0 = ExtResource("1_1ayns")
 
-[node name="crane_vertical_part" type="MeshInstance3D" parent="boat structure/CraneBase/CraneBase_spin" unique_id=811941486]
+[node name="crane_vertical_part" type="MeshInstance3D" parent="BoatStructure/CraneBase/CraneBase_spin" unique_id=811941486]
 transform = Transform3D(0.942816, 0.33331364, 0, -0.33331364, 0.942816, 0, 0, 0, 1, -0.113426685, 0.50439453, 0.028020483)
 mesh = SubResource("ArrayMesh_711ad")
 
-[node name="crane_intermediate_part" type="MeshInstance3D" parent="boat structure/CraneBase/CraneBase_spin/crane_vertical_part" unique_id=1751521642]
+[node name="crane_intermediate_part" type="MeshInstance3D" parent="BoatStructure/CraneBase/CraneBase_spin/crane_vertical_part" unique_id=1751521642]
 transform = Transform3D(0.8941866, -0.4476944, 0, 0.4476944, 0.8941866, 0, 0, 0, 1, -0.17685151, 5.17622, -0.021389583)
 mesh = SubResource("ArrayMesh_x04dw")
 surface_material_override/0 = ExtResource("1_1ayns")
 
-[node name="crane_superior_part1" type="MeshInstance3D" parent="boat structure/CraneBase/CraneBase_spin/crane_vertical_part/crane_intermediate_part" unique_id=1997938485]
+[node name="crane_superior_part1" type="MeshInstance3D" parent="BoatStructure/CraneBase/CraneBase_spin/crane_vertical_part/crane_intermediate_part" unique_id=1997938485]
 transform = Transform3D(0.99919903, 0.04001686, 0, -0.04001686, 0.99919903, 0, 0, 0, 1, 0.1272496, 1.3187019, -0.000106288535)
 mesh = SubResource("ArrayMesh_8palu")
 
-[node name="crane_superior_part2" type="MeshInstance3D" parent="boat structure/CraneBase/CraneBase_spin/crane_vertical_part/crane_intermediate_part/crane_superior_part1" unique_id=1033799326]
+[node name="crane_superior_part2" type="MeshInstance3D" parent="BoatStructure/CraneBase/CraneBase_spin/crane_vertical_part/crane_intermediate_part/crane_superior_part1" unique_id=1033799326]
 mesh = SubResource("ArrayMesh_ol503")
 surface_material_override/0 = ExtResource("1_1ayns")
 
-[node name="crane_superior_part3" type="MeshInstance3D" parent="boat structure/CraneBase/CraneBase_spin/crane_vertical_part/crane_intermediate_part/crane_superior_part1/crane_superior_part2" unique_id=904521590]
+[node name="crane_superior_part3" type="MeshInstance3D" parent="BoatStructure/CraneBase/CraneBase_spin/crane_vertical_part/crane_intermediate_part/crane_superior_part1/crane_superior_part2" unique_id=904521590]
 mesh = SubResource("ArrayMesh_p27r0")
 
-[node name="crane_superior_part4" type="MeshInstance3D" parent="boat structure/CraneBase/CraneBase_spin/crane_vertical_part/crane_intermediate_part/crane_superior_part1/crane_superior_part2/crane_superior_part3" unique_id=1007759649]
+[node name="crane_superior_part4" type="MeshInstance3D" parent="BoatStructure/CraneBase/CraneBase_spin/crane_vertical_part/crane_intermediate_part/crane_superior_part1/crane_superior_part2/crane_superior_part3" unique_id=1007759649]
 mesh = SubResource("ArrayMesh_3o2d3")
 surface_material_override/0 = ExtResource("1_1ayns")
 
-[node name="Gancho" type="MeshInstance3D" parent="boat structure/CraneBase/CraneBase_spin/crane_vertical_part/crane_intermediate_part/crane_superior_part1/crane_superior_part2/crane_superior_part3/crane_superior_part4" unique_id=118529396]
+[node name="CraneHook" type="MeshInstance3D" parent="BoatStructure/CraneBase/CraneBase_spin/crane_vertical_part/crane_intermediate_part/crane_superior_part1/crane_superior_part2/crane_superior_part3/crane_superior_part4" unique_id=118529396]
 transform = Transform3D(0.99644536, 0.084241636, 0, -0.084241636, 0.99644536, 0, 0, 0, 1, -3.957594, 0.37315446, -0.024888512)
 mesh = SubResource("ArrayMesh_wuxmv")
 
-[node name="CraneCrank" type="MeshInstance3D" parent="boat structure/CraneBase" unique_id=1819343124]
+[node name="CraneCrank" type="MeshInstance3D" parent="BoatStructure/CraneBase" unique_id=1819343124]
 transform = Transform3D(-0.38241792, 0.9239895, -3.7492714e-07, 0.9239895, 0.38241792, 2.5059623e-07, 3.7492714e-07, -2.5059623e-07, -1, 0.9398713, 1.3237138, -2.590429)
 mesh = SubResource("ArrayMesh_lnyoh")
 surface_material_override/0 = ExtResource("1_1ayns")
 
-[node name="DownDoor" type="MeshInstance3D" parent="boat structure" unique_id=881867718]
+[node name="DownDoor" type="MeshInstance3D" parent="BoatStructure" unique_id=881867718]
 transform = Transform3D(0.994634, 0.1034564, 0, -0.1034564, 0.994634, 0, 0, 0, 1, 5.551766, 3.1339395, -1.9762863)
 mesh = SubResource("ArrayMesh_3k7hj")
 
-[node name="EgineDoor1" type="MeshInstance3D" parent="boat structure" unique_id=2108418616]
+[node name="EngineDoor1" type="MeshInstance3D" parent="BoatStructure" unique_id=2108418616]
 transform = Transform3D(1.9625683, 0, 0, 0, 1, 0, 0, 0, 1, -7.692666, 2.7709763, 0.00020938533)
 mesh = SubResource("ArrayMesh_3xxic")
 surface_material_override/0 = ExtResource("1_1ayns")
 
-[node name="EgineDoor2" type="MeshInstance3D" parent="boat structure" unique_id=350094020]
+[node name="EngineDoor2" type="MeshInstance3D" parent="BoatStructure" unique_id=350094020]
 transform = Transform3D(-1.9625683, 0, -3.2584137e-07, 0, 1, 0, 6.3948596e-07, 0, -1, -11.276504, 2.7709763, 0.00020964941)
 mesh = SubResource("ArrayMesh_dd7d2")
 surface_material_override/0 = ExtResource("1_1ayns")
 
-[node name="engine" type="MeshInstance3D" parent="boat structure" unique_id=125555056]
+[node name="engine" type="MeshInstance3D" parent="BoatStructure" unique_id=125555056]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.516404, 1.8805308, -0.011523565)
 mesh = SubResource("ArrayMesh_gupnx")
 surface_material_override/0 = ExtResource("1_1ayns")
 
-[node name="fenceCab" type="MeshInstance3D" parent="boat structure" unique_id=664988135]
+[node name="fenceCab" type="MeshInstance3D" parent="BoatStructure" unique_id=664988135]
 mesh = SubResource("ArrayMesh_fchpi")
 surface_material_override/0 = ExtResource("1_1ayns")
 
-[node name="fishingTank" type="MeshInstance3D" parent="boat structure" unique_id=554229406]
+[node name="fishingTank" type="MeshInstance3D" parent="BoatStructure" unique_id=554229406]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9072661, 2.4527466, 0.031335115)
 mesh = SubResource("ArrayMesh_en1my")
 surface_material_override/0 = ExtResource("1_1ayns")
 
-[node name="fishTankDoor1" type="MeshInstance3D" parent="boat structure/fishingTank" unique_id=1939135855]
+[node name="fishTankDoor1" type="MeshInstance3D" parent="BoatStructure/fishingTank" unique_id=1939135855]
 transform = Transform3D(1, 0, 0, 0, 0.9775946, -0.21049647, 0, 0.21049647, 0.9775946, 1.2173967, 0.4778204, 0.6242608)
 mesh = SubResource("ArrayMesh_j4kdd")
 
-[node name="fishTankDoor2" type="MeshInstance3D" parent="boat structure/fishingTank" unique_id=1523979043]
+[node name="fishTankDoor2" type="MeshInstance3D" parent="BoatStructure/fishingTank" unique_id=1523979043]
 transform = Transform3D(1, 0, 0, 0, 0.9775946, -0.21049647, 0, 0.21049647, 0.9775946, -1.2490551, 0.4778204, 0.6242608)
 mesh = SubResource("ArrayMesh_isap3")
 
-[node name="fishTankDoor3" type="MeshInstance3D" parent="boat structure/fishingTank" unique_id=1388327456]
+[node name="fishTankDoor3" type="MeshInstance3D" parent="BoatStructure/fishingTank" unique_id=1388327456]
 transform = Transform3D(-0.9999999, -1.1573943e-07, -9.710762e-07, 1.1573943e-07, 0.97198695, -0.23503473, 9.710762e-07, -0.23503473, -0.9719869, -1.2159338, 0.4778204, -0.74944687)
 mesh = SubResource("ArrayMesh_rd184")
 
-[node name="fishTankDoor4" type="MeshInstance3D" parent="boat structure/fishingTank" unique_id=909539702]
+[node name="fishTankDoor4" type="MeshInstance3D" parent="BoatStructure/fishingTank" unique_id=909539702]
 transform = Transform3D(-0.9999999, -1.1573943e-07, -9.710762e-07, 1.1573943e-07, 0.97198695, -0.23503473, 9.710762e-07, -0.23503473, -0.9719869, 1.4100072, 0.4778204, -0.7494464)
 mesh = SubResource("ArrayMesh_aiypj")
 
-[node name="frontFence" type="MeshInstance3D" parent="boat structure" unique_id=1837510216]
+[node name="frontFence" type="MeshInstance3D" parent="BoatStructure" unique_id=1837510216]
 mesh = SubResource("ArrayMesh_745p1")
 surface_material_override/0 = ExtResource("1_1ayns")
 
-[node name="GasTankL" type="MeshInstance3D" parent="boat structure" unique_id=937213291]
+[node name="GasTankL" type="MeshInstance3D" parent="BoatStructure" unique_id=937213291]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.495497, 1.9440984, 1.6093167)
 mesh = SubResource("ArrayMesh_8omef")
 
-[node name="GasTankR" type="MeshInstance3D" parent="boat structure" unique_id=585797210]
+[node name="GasTankR" type="MeshInstance3D" parent="BoatStructure" unique_id=585797210]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.323791, 1.8437016, -1.6422392)
 mesh = SubResource("ArrayMesh_x4g71")
 
-[node name="windows" type="MeshInstance3D" parent="boat structure" unique_id=508350933]
+[node name="windows" type="MeshInstance3D" parent="BoatStructure" unique_id=508350933]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.156308, 5.5944486, 0.0062359846)
 mesh = SubResource("ArrayMesh_4pbet")
 surface_material_override/0 = SubResource("StandardMaterial3D_msjuv")
 
-[node name="Spotlite" parent="." unique_id=1541304639 instance=ExtResource("2_milhn")]
+[node name="Spotlight1" parent="." unique_id=1541304639 instance=ExtResource("2_milhn")]
 transform = Transform3D(0.9101661, 0, -0.41424352, 0, 1, 0, 0.41424352, 0, 0.9101661, 14.448243, 4.8072915, 4.739234)
 
-[node name="Spotlite2" parent="." unique_id=564819548 instance=ExtResource("2_milhn")]
+[node name="Spotlight2" parent="." unique_id=564819548 instance=ExtResource("2_milhn")]
 transform = Transform3D(0.9191644, 0, 0.39387405, 0, 1, 0, -0.39387405, 0, 0.9191644, 14.448243, 4.8072915, -4.849127)
 
-[node name="Spotlite7" parent="." unique_id=339905645 instance=ExtResource("2_milhn")]
+[node name="Spotlight7" parent="." unique_id=339905645 instance=ExtResource("2_milhn")]
 transform = Transform3D(-0.99923944, 0, 0.03899315, 0, 1, 0, -0.03899315, 0, -0.99923944, 5.4318075, 5.7329316, -1.5971236)
 
-[node name="Spotlite3" parent="." unique_id=1096648921 instance=ExtResource("2_milhn")]
+[node name="Spotlight3" parent="." unique_id=1096648921 instance=ExtResource("2_milhn")]
 transform = Transform3D(-0.34077883, 0, 0.9401435, 0, 1, 0, -0.9401435, 0, -0.34077883, -9.750935, 3.624609, -4.849127)
 
-[node name="Spotlite6" parent="." unique_id=2099027998 instance=ExtResource("2_milhn")]
+[node name="Spotlight6" parent="." unique_id=2099027998 instance=ExtResource("2_milhn")]
 transform = Transform3D(-0.08765976, 0, 0.9961505, 0, 1, 0, -0.9961505, 0, -0.08765976, -2.1468267, 2.4730275, -4.498041)
 
-[node name="Spotlite4" parent="." unique_id=796469284 instance=ExtResource("2_milhn")]
+[node name="Spotlight4" parent="." unique_id=796469284 instance=ExtResource("2_milhn")]
 transform = Transform3D(-0.032384142, 0, -0.9994755, 0, 1, 0, 0.9994755, 0, -0.032384142, -8.489725, 3.624609, 4.7568207)
 
-[node name="Spotlite5" parent="." unique_id=1294056948 instance=ExtResource("2_milhn")]
+[node name="Spotlight5" parent="." unique_id=1294056948 instance=ExtResource("2_milhn")]
 transform = Transform3D(-0.032384142, 0, -0.9994755, 0, 1, 0, 0.9994755, 0, -0.032384142, 1.1692848, 2.4717731, 4.5202723)

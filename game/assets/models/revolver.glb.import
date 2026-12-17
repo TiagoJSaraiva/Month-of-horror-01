@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bprmrl50ixeas"
-path="res://.godot/imported/Municao.glb-ed9ec046d555d539b597444441427e63.scn"
+uid="uid://j7f2gwndxb3u"
+path="res://.godot/imported/revolver.glb-ff53ff29818c491bd0c9b89c6b3ac727.scn"
 
 [deps]
 
-source_file="res://assets/models/Municao.glb"
-dest_files=["res://.godot/imported/Municao.glb-ed9ec046d555d539b597444441427e63.scn"]
+source_file="res://assets/models/revolver.glb"
+dest_files=["res://.godot/imported/revolver.glb-ff53ff29818c491bd0c9b89c6b3ac727.scn"]
 
 [params]
 

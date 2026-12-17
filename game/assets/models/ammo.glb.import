@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dbhk3laecmp7e"
-path="res://.godot/imported/Spotlite.glb-08a4f18a10fae01e7acf473335ea24b5.scn"
+uid="uid://bprmrl50ixeas"
+path="res://.godot/imported/ammo.glb-9b8232873ad519bb6d999c8eb0d59348.scn"
 
 [deps]
 
-source_file="res://assets/models/Spotlite.glb"
-dest_files=["res://.godot/imported/Spotlite.glb-08a4f18a10fae01e7acf473335ea24b5.scn"]
+source_file="res://assets/models/ammo.glb"
+dest_files=["res://.godot/imported/ammo.glb-9b8232873ad519bb6d999c8eb0d59348.scn"]
 
 [params]
 

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b80h33tybf03d"
-path="res://.godot/imported/tunafisher.glb-95f38a0b2b58aa658c9129334078c4a0.scn"
+uid="uid://dbhk3laecmp7e"
+path="res://.godot/imported/spotlight.glb-694e210ac8f192dfca0adc2be0926857.scn"
 
 [deps]
 
-source_file="res://assets/models/tunafisher.glb"
-dest_files=["res://.godot/imported/tunafisher.glb-95f38a0b2b58aa658c9129334078c4a0.scn"]
+source_file="res://assets/models/spotlight.glb"
+dest_files=["res://.godot/imported/spotlight.glb-694e210ac8f192dfca0adc2be0926857.scn"]
 
 [params]
 

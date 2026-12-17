@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://j7f2gwndxb3u"
-path="res://.godot/imported/Revolver.glb-db9a8a28951a115c91b968f4b0425331.scn"
+uid="uid://b80h33tybf03d"
+path="res://.godot/imported/tuna_fisher.glb-35184293b688dcf974b6b11f52161e35.scn"
 
 [deps]
 
-source_file="res://assets/models/Revolver.glb"
-dest_files=["res://.godot/imported/Revolver.glb-db9a8a28951a115c91b968f4b0425331.scn"]
+source_file="res://assets/models/tuna_fisher.glb"
+dest_files=["res://.godot/imported/tuna_fisher.glb-35184293b688dcf974b6b11f52161e35.scn"]
 
 [params]
 
