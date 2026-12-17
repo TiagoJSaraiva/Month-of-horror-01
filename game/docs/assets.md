@@ -9,6 +9,8 @@ Every item with "AI-generated = yes" must be replaced before the jam submission.
 |---|---|---|---|
 | `addons/sky_3d/assets/thirdparty/textures/milkyway/` (`Milkyway.jpg`, `StarField.jpg`) | "The Milky Way panorama", ESO/S. Brunier (https://www.eso.org/public/images/eso0932a/), via Sky3D | CC BY 4.0: the game's credits must cite "The Milky Way panorama by ESO/S. Brunier, licensed under CC BY 4.0 and used in original and modified forms" | no |
 | `addons/sky_3d/assets/thirdparty/textures/moon/` (`MoonMap.png`) | GPoSM, via Sky3D | MIT | no |
+| `assets/models/ammo.glb`, `revolver.glb`, `spotlight.glb`, `fishman.glb`, `tuna_fisher.glb` (the boat) | Made in Blender by Luiz Henrique Freitas (contributor, PR #1) | Original work contributed to the project | no |
+| `boat/boat_base.tscn` (meshes embedded, from `tuna_fisher.glb`), `lighting/spotlight.tscn`, `assets/materials/black_metal.tres` | Luiz Henrique Freitas (PR #1) | Original work contributed to the project | no |
 
 ## Addons
 

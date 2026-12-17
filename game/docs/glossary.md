@@ -46,6 +46,7 @@ Add a term here when a new concept gets a name.
 | generator | gerador | `Generator`, `GeneratorState` |
 | bulb / spare bulb | lâmpada / lâmpada reserva | `Bulb`, `spare_bulb.tres` |
 | emergency light | luz de emergência | Light that stays on when the generator stops |
+| spotlight | holofote | Swiveling light on the boat's structure (`lighting/spotlight.tscn`; not wired into the game yet) |
 | fuel can | galão | `fuel_can.tres` |
 | maintenance failure | falha de manutenção | Random breakdown of a bulb or the generator (`MaintenanceFailures`) |
 | supply crate | caixa de suprimentos | `SupplyCrate` |
